@@ -1,0 +1,6 @@
+npm install express
+npm install prisma @prisma/client
+npm install ejs
+npm install dotenv
+npm install --save-dev nodemon
+npm install connect-flash
