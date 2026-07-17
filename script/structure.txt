@@ -1,0 +1,26 @@
+MultiFlux-express (Fulstack)/
+│
+├── prisma/
+│   ├── schema.prisma
+│   └── migrations/
+│
+├── public/                # CSS, JS, images
+│
+├── src/
+│   ├── config/
+│   │    ├── prisma.js
+│   │    └── env.js
+│   │
+│   ├── routes/
+│   ├── controllers/
+│   ├── services/
+│   ├── repositories/
+│   ├── middlewares/
+│   ├── views/             # EJS
+│   ├── utils/
+│   ├── app.js
+│   └── server.js
+│
+├── .env
+├── package.json
+└── README.md

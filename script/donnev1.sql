@@ -1,13 +1,21 @@
 USE gestion_multiservice;
 
 -- =====================================================================
+-- 0. ROLES
+-- =====================================================================
+INSERT INTO roles (code, libelle) VALUES
+('ADMIN', 'Administrateur'),
+('GERANT', 'Gérant'),
+('CAISSIER', 'Caissier');
+
+-- =====================================================================
 -- 1. UTILISATEURS
 -- =====================================================================
 -- Insertion de l'administrateur
 -- Mdp: admin (le mot de passe devra être hashé par l'application, 
 -- ici nous mettons un hash bcrypt factice ou brut à remplacer selon votre lib)
-INSERT INTO utilisateurs (nom_utilisateur, login, mot_de_passe_hash, role, actif) VALUES
-('Administrateur', 'admin@gmail.com', '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjGsGGJz2m', 'admin', 1);
+INSERT INTO utilisateurs (nom_utilisateur, login, mot_de_passe_hash, id_role, actif) VALUES
+('Administrateur', 'admin@gmail.com', '$2b$10$CGoXuqNynqbOzleY1FuACeMgpl7DiTnTdjDYEVGv5vdr4MOJ0gFVG', (SELECT id_role FROM roles WHERE code='ADMIN'), 1);
 
 -- =====================================================================
 -- 2. CATEGORIES_ARTICLE

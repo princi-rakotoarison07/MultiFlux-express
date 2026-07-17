@@ -15,19 +15,32 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
+-- 0. ROLES
+-- ---------------------------------------------------------------------
+CREATE TABLE roles (
+    id_role         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    code            VARCHAR(30)     NOT NULL,
+    libelle         VARCHAR(100)    NOT NULL,
+    UNIQUE KEY uq_role_code (code)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
 -- 1. UTILISATEURS
 -- Trace qui effectue chaque opération (vente, dépense, ajustement stock)
 -- ---------------------------------------------------------------------
-
 CREATE TABLE utilisateurs (
     id_utilisateur      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nom_utilisateur      VARCHAR(100)    NOT NULL,
     login                VARCHAR(50)     NOT NULL,
     mot_de_passe_hash    VARCHAR(255)    NOT NULL,
-    role                 ENUM('admin','gerant','caissier') NOT NULL DEFAULT 'caissier',
+    id_role              INT UNSIGNED    NOT NULL,
     actif                TINYINT(1)      NOT NULL DEFAULT 1,
     created_at           TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_utilisateurs_login (login)
+    UNIQUE KEY uq_utilisateurs_login (login),
+    KEY idx_utilisateur_role (id_role),
+    CONSTRAINT fk_utilisateur_role
+        FOREIGN KEY (id_role) REFERENCES roles (id_role)
+        ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------

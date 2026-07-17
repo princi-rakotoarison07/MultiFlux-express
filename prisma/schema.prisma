@@ -1,13 +1,266 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id_role     Int           @id @default(autoincrement())
+  code        String        @unique @db.VarChar(30)
+  libelle     String        @db.VarChar(100)
+  utilisateurs Utilisateur[]
+
+  @@map("roles")
+}
+
+model Utilisateur {
+  id_utilisateur    Int       @id @default(autoincrement())
+  nom_utilisateur   String    @db.VarChar(100)
+  login             String    @unique @db.VarChar(50)
+  mot_de_passe_hash String    @db.VarChar(255)
+  id_role           Int
+  actif             Boolean   @default(true)
+  created_at        DateTime  @default(now()) @db.Timestamp(0)
+
+  role              Role      @relation(fields: [id_role], references: [id_role])
+  tarifs            Tarif[]
+  depenses          Depense[]
+  documents         Document[]
+  mouvements_stock  MouvementStock[]
+  paiements         Paiement[]
+
+  @@map("utilisateurs")
+}
+
+model CategorieArticle {
+  id_categorie    Int       @id @default(autoincrement())
+  code            String    @unique @db.VarChar(30)
+  libelle         String    @db.VarChar(100)
+  type_categorie  String    // ENUM('service','produit')
+  description     String?   @db.VarChar(255)
+  actif           Boolean   @default(true)
+
+  articles        Article[]
+
+  @@map("categories_article")
+}
+
+model Article {
+  id_article        Int       @id @default(autoincrement())
+  id_categorie      Int
+  id_article_parent Int?
+  code              String    @unique @db.VarChar(30)
+  nom               String    @db.VarChar(150)
+  type_article      String    // ENUM('service','consommable','produit_divers')
+  unite_mesure      String    @default("unite") @db.VarChar(20)
+  gere_stock        Boolean   @default(false)
+  description       String?   @db.VarChar(255)
+  actif             Boolean   @default(true)
+  created_at        DateTime  @default(now()) @db.Timestamp(0)
+
+  categorie         CategorieArticle @relation(fields: [id_categorie], references: [id_categorie])
+  parent            Article?         @relation("ArticleToParent", fields: [id_article_parent], references: [id_article])
+  enfants           Article[]        @relation("ArticleToParent")
+  
+  composants_service      ArticleComposant[] @relation("ServiceComposant")
+  composants_consommable  ArticleComposant[] @relation("ConsommableComposant")
+  
+  tarifs                  Tarif[]
+  stock                   Stock?
+  depenses                Depense[]
+  documents_lignes        DocumentLigne[]
+  mouvements_stock        MouvementStock[]
+
+  @@map("articles")
+}
+
+model ArticleComposant {
+  id_composant            Int     @id @default(autoincrement())
+  id_article_service      Int
+  id_article_consommable  Int
+  quantite_consommee      Decimal @db.Decimal(12,3)
+
+  service                 Article @relation("ServiceComposant", fields: [id_article_service], references: [id_article], onDelete: Cascade)
+  consommable             Article @relation("ConsommableComposant", fields: [id_article_consommable], references: [id_article])
+
+  @@unique([id_article_service, id_article_consommable])
+  @@map("articles_composants")
+}
+
+model Tarif {
+  id_tarif          Int       @id @default(autoincrement())
+  id_article        Int
+  prix_unitaire     Decimal   @db.Decimal(12,2)
+  date_debut        DateTime  @db.Date
+  date_fin          DateTime? @db.Date
+  id_utilisateur    Int?
+  created_at        DateTime  @default(now()) @db.Timestamp(0)
+
+  article           Article      @relation(fields: [id_article], references: [id_article], onDelete: Cascade)
+  utilisateur       Utilisateur? @relation(fields: [id_utilisateur], references: [id_utilisateur], onDelete: SetNull)
+  documents_lignes  DocumentLigne[]
+
+  @@unique([id_article, date_debut])
+  @@map("tarifs")
+}
+
+model Client {
+  id_client       Int       @id @default(autoincrement())
+  code            String?   @unique @db.VarChar(20)
+  nom             String    @db.VarChar(150)
+  telephone       String?   @db.VarChar(30)
+  email           String?   @db.VarChar(150)
+  adresse         String?   @db.VarChar(255)
+  actif           Boolean   @default(true)
+  created_at      DateTime  @default(now()) @db.Timestamp(0)
+
+  documents       Document[]
+
+  @@map("clients")
+}
+
+model Stock {
+  id_stock            Int       @id @default(autoincrement())
+  id_article          Int       @unique
+  quantite_actuelle   Decimal   @default(0) @db.Decimal(12,3)
+  seuil_alerte        Decimal   @default(0) @db.Decimal(12,3)
+  date_derniere_maj   DateTime  @default(now()) @updatedAt @db.Timestamp(0)
+
+  article             Article   @relation(fields: [id_article], references: [id_article], onDelete: Cascade)
+
+  @@map("stock")
+}
+
+model CategorieDepense {
+  id_categorie_depense  Int       @id @default(autoincrement())
+  code                  String    @unique @db.VarChar(30)
+  libelle               String    @db.VarChar(100)
+  necessite_article     Boolean   @default(false)
+
+  depenses              Depense[]
+
+  @@map("categories_depense")
+}
+
+model Depense {
+  id_depense            Int       @id @default(autoincrement())
+  id_categorie_depense  Int
+  id_article            Int?
+  quantite              Decimal?  @db.Decimal(12,3)
+  prix_unitaire         Decimal?  @db.Decimal(12,2)
+  montant               Decimal   @db.Decimal(12,2)
+  date_depense          DateTime  @db.Date
+  id_utilisateur        Int?
+  description           String?   @db.VarChar(255)
+  created_at            DateTime  @default(now()) @db.Timestamp(0)
+
+  categorie             CategorieDepense @relation(fields: [id_categorie_depense], references: [id_categorie_depense])
+  article               Article?         @relation(fields: [id_article], references: [id_article])
+  utilisateur           Utilisateur?     @relation(fields: [id_utilisateur], references: [id_utilisateur], onDelete: SetNull)
+  mouvements_stock      MouvementStock[]
+
+  @@map("depenses")
+}
+
+model Document {
+  id_document               BigInt    @id @default(autoincrement())
+  numero                    String    @unique @db.VarChar(30)
+  type_document             String    // ENUM('proforma','facture')
+  id_document_origine       BigInt?
+  id_client                 Int
+  id_utilisateur            Int?
+  date_document             DateTime  @db.Date
+  date_echeance             DateTime? @db.Date
+  statut                    String    @default("brouillon") // ENUM
+  type_reduction_globale    String    @default("aucune") // ENUM
+  valeur_reduction_globale  Decimal   @default(0) @db.Decimal(12,2)
+  montant_brut              Decimal   @default(0) @db.Decimal(14,2)
+  montant_remise            Decimal   @default(0) @db.Decimal(14,2)
+  montant_net               Decimal   @default(0) @db.Decimal(14,2)
+  commentaire               String?   @db.VarChar(255)
+  created_at                DateTime  @default(now()) @db.Timestamp(0)
+  updated_at                DateTime  @default(now()) @updatedAt @db.Timestamp(0)
+
+  client                    Client      @relation(fields: [id_client], references: [id_client])
+  utilisateur               Utilisateur? @relation(fields: [id_utilisateur], references: [id_utilisateur], onDelete: SetNull)
+  
+  parent_document           Document?   @relation("Origine", fields: [id_document_origine], references: [id_document], onDelete: SetNull)
+  documents_fils            Document[]  @relation("Origine")
+  
+  lignes                    DocumentLigne[]
+  paiements                 Paiement[]
+
+  @@map("documents")
+}
+
+model DocumentLigne {
+  id_ligne                BigInt    @id @default(autoincrement())
+  id_document             BigInt
+  id_article              Int
+  id_tarif                Int?
+  quantite                Decimal   @db.Decimal(12,3)
+  prix_unitaire_applique  Decimal   @db.Decimal(12,2)
+  type_reduction_ligne    String    @default("aucune") // ENUM
+  valeur_reduction_ligne  Decimal   @default(0) @db.Decimal(12,2)
+  montant_ligne           Decimal   @db.Decimal(14,2)
+  ordre_affichage         Int       @default(0) @db.SmallInt
+
+  document                Document  @relation(fields: [id_document], references: [id_document], onDelete: Cascade)
+  article                 Article   @relation(fields: [id_article], references: [id_article])
+  tarif                   Tarif?    @relation(fields: [id_tarif], references: [id_tarif], onDelete: SetNull)
+  
+  mouvements_stock        MouvementStock[]
+
+  @@map("documents_lignes")
+}
+
+model MouvementStock {
+  id_mouvement        BigInt    @id @default(autoincrement())
+  id_article          Int
+  type_mouvement      String    // ENUM('entree','sortie')
+  motif               String    // ENUM
+  quantite            Decimal   @db.Decimal(12,3)
+  id_document_ligne   BigInt?
+  id_depense          Int?
+  id_utilisateur      Int?
+  date_mouvement      DateTime  @default(now()) @db.DateTime(0)
+  commentaire         String?   @db.VarChar(255)
+
+  article             Article         @relation(fields: [id_article], references: [id_article])
+  document_ligne      DocumentLigne?  @relation(fields: [id_document_ligne], references: [id_ligne], onDelete: SetNull)
+  depense             Depense?        @relation(fields: [id_depense], references: [id_depense], onDelete: SetNull)
+  utilisateur         Utilisateur?    @relation(fields: [id_utilisateur], references: [id_utilisateur], onDelete: SetNull)
+
+  @@map("mouvements_stock")
+}
+
+model ModePaiement {
+  id_mode_paiement  Int       @id @default(autoincrement())
+  code              String    @unique @db.VarChar(30)
+  libelle           String    @db.VarChar(100)
+  actif             Boolean   @default(true)
+
+  paiements         Paiement[]
+
+  @@map("modes_paiement")
+}
+
+model Paiement {
+  id_paiement       BigInt    @id @default(autoincrement())
+  id_document       BigInt
+  montant           Decimal   @db.Decimal(12,2)
+  id_mode_paiement  Int
+  date_paiement     DateTime  @db.Date
+  id_utilisateur    Int?
+  commentaire       String?   @db.VarChar(255)
+  created_at        DateTime  @default(now()) @db.Timestamp(0)
+
+  document          Document      @relation(fields: [id_document], references: [id_document])
+  mode_paiement     ModePaiement  @relation(fields: [id_mode_paiement], references: [id_mode_paiement])
+  utilisateur       Utilisateur?  @relation(fields: [id_utilisateur], references: [id_utilisateur], onDelete: SetNull)
+
+  @@map("paiements")
 }
