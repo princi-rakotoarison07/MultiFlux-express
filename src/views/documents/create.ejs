@@ -1,0 +1,375 @@
+<%- include('../partials/head') %>
+<div class="app-layout">
+    <%- include('../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../partials/header') %>
+
+        <section class="content-body" aria-label="Nouveau <%= type_document %>">
+            <header class="page-header" style="margin-bottom: 1.5rem;">
+                <a href="/documents?type=<%= type_document %>" style="color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; margin-bottom: .75rem; font-size: .8125rem; gap: .25rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    Retour à la liste
+                </a>
+                <h1 class="page-title">Créer un nouveau <%= type_document %></h1>
+            </header>
+
+            <form id="documentForm">
+                <input type="hidden" id="type_document" value="<%= type_document %>">
+                
+                <div class="dashboard-grid" style="align-items: start;">
+                    
+                    <!-- Colonne Principale -->
+                    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        
+                        <!-- Informations Générales -->
+                        <div class="card">
+                            <div class="card-header" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+                                <h2 style="font-size: 1.125rem; font-weight: 600;">Informations Générales</h2>
+                            </div>
+                            <div class="card-body" style="padding: 1.5rem;">
+                                <div class="dashboard-grid">
+                                    <div class="form-group">
+                                        <label for="id_client">Client *</label>
+                                        <select id="id_client" class="form-control" required>
+                                            <option value="">— Sélectionner un client —</option>
+                                            <% clients.forEach(c => { %>
+                                                <option value="<%= c.id_client %>"><%= c.nom_client %> (<%= c.code_client %>)</option>
+                                            <% }) %>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="date_document">Date de création *</label>
+                                        <input type="date" id="date_document" class="form-control" required value="<%= new Date().toISOString().split('T')[0] %>">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="date_echeance">Date d'échéance</label>
+                                        <input type="date" id="date_echeance" class="form-control">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lignes de document -->
+                        <div class="card">
+                            <div class="card-header" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+                                <h2 style="font-size: 1.125rem; font-weight: 600;">Lignes</h2>
+                            </div>
+                            
+                            <div class="card-body" style="padding: 1.5rem; overflow-x: auto;">
+                                <table class="data-table" style="min-width: 800px;" id="linesTable">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 30%">Article</th>
+                                            <th style="width: 15%">Quantité</th>
+                                            <th style="width: 15%">Prix Unitaire</th>
+                                            <th style="width: 20%">Réduction</th>
+                                            <th style="width: 15%; text-align: right;">Total Ligne</th>
+                                            <th style="width: 5%"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="linesBody">
+                                        <!-- Lignes injectées par JS -->
+                                    </tbody>
+                                </table>
+                                
+                                <button type="button" class="btn btn-outline" id="addLineBtn" style="margin-top: 1rem;">
+                                    + Ajouter une ligne
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-group card">
+                            <div class="card-body" style="padding: 1.5rem;">
+                                <label for="commentaire">Commentaire (Optionnel)</label>
+                                <textarea id="commentaire" class="form-control" rows="3" placeholder="Conditions, notes..."></textarea>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Colonne Récapitulatif (Sidebar) -->
+                    <div class="card" style="position: sticky; top: 1.5rem;">
+                        <div class="card-header" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+                            <h2 style="font-size: 1.125rem; font-weight: 600;">Récapitulatif</h2>
+                        </div>
+                        <div class="card-body" style="padding: 1.5rem;">
+                            
+                            <div style="display: flex; justify-content: space-between; margin-bottom: .75rem;">
+                                <span style="color: var(--text-muted);">Montant Brut</span>
+                                <span id="summary_brut" style="font-weight: 500;">0,00 Ar</span>
+                            </div>
+                            
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; color: var(--danger);">
+                                <span>Remises lignes</span>
+                                <span id="summary_remise_lignes">-0,00 Ar</span>
+                            </div>
+
+                            <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; margin-bottom: 1rem;">
+                                <label style="font-size: .8125rem; font-weight: 600; display: block; margin-bottom: .5rem;">Réduction Globale</label>
+                                <div style="display: flex; gap: .5rem;">
+                                    <select id="global_discount_type" class="form-control" style="flex: 1;">
+                                        <option value="aucune">Aucune</option>
+                                        <option value="montant">Montant (Ar)</option>
+                                        <option value="pourcentage">Pourcentage (%)</option>
+                                    </select>
+                                    <input type="number" id="global_discount_val" class="form-control" style="flex: 1;" placeholder="0" disabled>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 1.5rem; color: var(--danger);">
+                                <span>Remise globale</span>
+                                <span id="summary_remise_globale">-0,00 Ar</span>
+                            </div>
+                            
+                            <div style="border-top: 2px solid var(--border-color); padding-top: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-weight: 600; font-size: 1.125rem;">NET À PAYER</span>
+                                <span id="summary_net" style="font-weight: 700; font-size: 1.5rem; color: var(--accent);">0,00 Ar</span>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-block" style="margin-top: 2rem; height: 48px; font-size: 1rem;">
+                                Enregistrer le document
+                            </button>
+                        </div>
+                    </div>
+                    
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+
+<!-- Template Ligne JS -->
+<script>
+    const articles = <%- JSON.stringify(articles) %>;
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        const tbody = document.getElementById('linesBody');
+        const addLineBtn = document.getElementById('addLineBtn');
+        const globalDiscType = document.getElementById('global_discount_type');
+        const globalDiscVal = document.getElementById('global_discount_val');
+        const form = document.getElementById('documentForm');
+        
+        let lineIndex = 0;
+
+        function createLineHTML(index) {
+            let options = '<option value="">— Choisir —</option>';
+            articles.forEach(a => {
+                options += `<option value="${a.id_article}">${a.code} - ${a.nom}</option>`;
+            });
+
+            return `
+                <tr data-index="${index}" class="doc-line">
+                    <td>
+                        <select class="form-control sel-article" required>
+                            ${options}
+                        </select>
+                        <input type="hidden" class="inp-id-tarif">
+                    </td>
+                    <td>
+                        <input type="number" step="0.001" class="form-control inp-qte" value="1" required min="0.001">
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" class="form-control inp-pu" value="0" required min="0">
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: .25rem;">
+                            <select class="form-control sel-red-type" style="padding: 0 .25rem; font-size: .8rem;">
+                                <option value="aucune">Aucune</option>
+                                <option value="montant">Ar</option>
+                                <option value="pourcentage">%</option>
+                            </select>
+                            <input type="number" step="0.01" class="form-control inp-red-val" value="0" disabled>
+                        </div>
+                    </td>
+                    <td style="text-align: right; font-weight: 600; vertical-align: middle;">
+                        <span class="line-total-text">0.00</span>
+                    </td>
+                    <td style="text-align: right; vertical-align: middle;">
+                        <button type="button" class="btn btn-outline btn-sm btn-del-line" tabindex="-1" style="color:var(--danger); border:none; padding: .25rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }
+
+        function bindLineEvents(tr) {
+            const selArticle = tr.querySelector('.sel-article');
+            const inpIdTarif = tr.querySelector('.inp-id-tarif');
+            const inpQte = tr.querySelector('.inp-qte');
+            const inpPu = tr.querySelector('.inp-pu');
+            const selRedType = tr.querySelector('.sel-red-type');
+            const inpRedVal = tr.querySelector('.inp-red-val');
+            const btnDel = tr.querySelector('.btn-del-line');
+
+            btnDel.addEventListener('click', () => {
+                tr.remove();
+                calculateTotals();
+            });
+
+            selArticle.addEventListener('change', () => {
+                const id = selArticle.value;
+                if (!id) {
+                    inpPu.value = 0;
+                    inpIdTarif.value = '';
+                    calculateTotals();
+                    return;
+                }
+
+                // Fetch price
+                fetch(`/catalogue/api/articles/${id}/tarif-actif`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (!data.error) {
+                            inpPu.value = parseFloat(data.prix_unitaire).toFixed(2);
+                            inpIdTarif.value = data.id_tarif;
+                        } else {
+                            inpPu.value = 0;
+                            inpIdTarif.value = '';
+                        }
+                        calculateTotals();
+                    });
+            });
+
+            selRedType.addEventListener('change', () => {
+                if (selRedType.value === 'aucune') {
+                    inpRedVal.disabled = true;
+                    inpRedVal.value = 0;
+                } else {
+                    inpRedVal.disabled = false;
+                }
+                calculateTotals();
+            });
+
+            [inpQte, inpPu, inpRedVal].forEach(el => {
+                el.addEventListener('input', calculateTotals);
+            });
+        }
+
+        function addLine() {
+            tbody.insertAdjacentHTML('beforeend', createLineHTML(lineIndex++));
+            const newTr = tbody.lastElementChild;
+            bindLineEvents(newTr);
+            calculateTotals();
+        }
+
+        globalDiscType.addEventListener('change', () => {
+            if (globalDiscType.value === 'aucune') {
+                globalDiscVal.disabled = true;
+                globalDiscVal.value = 0;
+            } else {
+                globalDiscVal.disabled = false;
+            }
+            calculateTotals();
+        });
+
+        globalDiscVal.addEventListener('input', calculateTotals);
+
+        function calculateTotals() {
+            let brut = 0;
+            let remiseLignes = 0;
+
+            document.querySelectorAll('.doc-line').forEach(tr => {
+                const qte = parseFloat(tr.querySelector('.inp-qte').value) || 0;
+                const pu = parseFloat(tr.querySelector('.inp-pu').value) || 0;
+                const rType = tr.querySelector('.sel-red-type').value;
+                const rVal = parseFloat(tr.querySelector('.inp-red-val').value) || 0;
+
+                let montantLigne = qte * pu;
+                let redLigne = 0;
+
+                if (rType === 'montant') redLigne = rVal;
+                else if (rType === 'pourcentage') redLigne = montantLigne * (rVal / 100);
+
+                montantLigne -= redLigne;
+                if (montantLigne < 0) montantLigne = 0;
+
+                brut += (qte * pu);
+                remiseLignes += redLigne;
+
+                tr.querySelector('.line-total-text').textContent = montantLigne.toLocaleString('fr-FR', { minimumFractionDigits: 2 });
+            });
+
+            let netPre = brut - remiseLignes;
+            let remiseGlobale = 0;
+            const gType = globalDiscType.value;
+            const gVal = parseFloat(globalDiscVal.value) || 0;
+
+            if (gType === 'montant') remiseGlobale = gVal;
+            else if (gType === 'pourcentage') remiseGlobale = netPre * (gVal / 100);
+
+            let net = netPre - remiseGlobale;
+            if (net < 0) net = 0;
+
+            document.getElementById('summary_brut').textContent = brut.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' Ar';
+            document.getElementById('summary_remise_lignes').textContent = '-' + remiseLignes.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' Ar';
+            document.getElementById('summary_remise_globale').textContent = '-' + remiseGlobale.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' Ar';
+            document.getElementById('summary_net').textContent = net.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' Ar';
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const lignes = [];
+            document.querySelectorAll('.doc-line').forEach(tr => {
+                lignes.push({
+                    id_article: tr.querySelector('.sel-article').value,
+                    id_tarif: tr.querySelector('.inp-id-tarif').value || null,
+                    quantite: tr.querySelector('.inp-qte').value,
+                    prix_unitaire_applique: tr.querySelector('.inp-pu').value,
+                    type_reduction_ligne: tr.querySelector('.sel-red-type').value,
+                    valeur_reduction_ligne: tr.querySelector('.inp-red-val').value
+                });
+            });
+
+            if (lignes.length === 0) {
+                alert('Veuillez ajouter au moins une ligne au document.');
+                return;
+            }
+
+            const payload = {
+                type_document: document.getElementById('type_document').value,
+                id_client: document.getElementById('id_client').value,
+                date_document: document.getElementById('date_document').value,
+                date_echeance: document.getElementById('date_echeance').value || null,
+                commentaire: document.getElementById('commentaire').value,
+                lignes: lignes,
+                reduction_globale: {
+                    type: globalDiscType.value,
+                    valeur: globalDiscVal.value || 0
+                }
+            };
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Enregistrement...';
+
+            fetch('/documents/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Enregistrer le document';
+                } else if (data.redirect) {
+                    window.location.href = data.redirect;
+                }
+            })
+            .catch(err => {
+                alert('Erreur réseau.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Enregistrer le document';
+            });
+        });
+
+        // Initialize with one empty line
+        addLine();
+    });
+</script>
+
+<%- include('../partials/footer') %>

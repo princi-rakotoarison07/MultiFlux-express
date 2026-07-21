@@ -1,0 +1,235 @@
+<%- include('../partials/head') %>
+<div class="app-layout">
+    <%- include('../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../partials/header') %>
+
+        <section class="content-body" aria-label="Détail du document">
+            <header class="page-header" style="margin-bottom: 1.5rem;">
+                <a href="/documents?type=<%= document.type_document %>" style="color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; margin-bottom: .75rem; font-size: .8125rem; gap: .25rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    Retour à la liste
+                </a>
+                
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <h1 class="page-title" style="display: flex; align-items: center; gap: .75rem;">
+                            <%= document.type_document === 'facture' ? 'Facture' : 'Proforma' %> <%= document.numero %>
+                            <% 
+                            let badgeClass = 'badge-neutral';
+                            if (document.statut === 'valide') badgeClass = 'badge-primary';
+                            if (document.statut === 'payee') badgeClass = 'badge-success';
+                            if (document.statut === 'partiellement_payee') badgeClass = 'badge-warning';
+                            if (document.statut === 'annule') badgeClass = 'badge-danger';
+                            %>
+                            <span class="badge <%= badgeClass %>" style="font-size: .75rem;"><%= document.statut.replace('_', ' ').toUpperCase() %></span>
+                        </h1>
+                        <p class="page-subtitle">Créé le <%= new Date(document.date_document).toLocaleDateString('fr-FR') %> par <%= document.utilisateur ? document.utilisateur.login : 'Système' %></p>
+                        <% if (document.parent_document) { %>
+                        <p style="font-size: .8125rem; margin-top: .25rem; color: var(--text-muted);">
+                            Générée depuis le proforma <a href="#" style="color: var(--accent); text-decoration: underline;"><%= document.parent_document.numero %></a>
+                        </p>
+                        <% } %>
+                    </div>
+                    
+                    <div style="display: flex; gap: .75rem;">
+                        <!-- Actions -->
+                        <% if (document.type_document === 'proforma' && (document.statut === 'brouillon' || document.statut === 'valide')) { %>
+                            <form action="/documents/<%= document.id_document %>/convertir" method="POST" onsubmit="return confirm('Convertir ce proforma en facture définitive ?');">
+                                <button type="submit" class="btn btn-primary">Convertir en facture</button>
+                            </form>
+                        <% } %>
+                        
+                        <% if (document.type_document === 'facture' && document.statut === 'brouillon') { %>
+                            <form action="/documents/<%= document.id_document %>/valider" method="POST" onsubmit="return confirm('Valider cette facture ? Cela déduira automatiquement le stock associé de manière irréversible.');">
+                                <button type="submit" class="btn btn-success" style="background: var(--success); color: white; border: none;">
+                                    Valider (Déduire le Stock)
+                                </button>
+                            </form>
+                        <% } %>
+
+                        <button class="btn btn-outline" onclick="window.print()">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: .5rem;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                            Imprimer
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <%- include('../partials/messages') %>
+
+            <div class="dashboard-grid" style="grid-template-columns: 2fr 1fr; align-items: start;">
+                <!-- COLONNE GAUCHE -->
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    
+                    <div class="card">
+                        <div class="card-header" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+                            <h2 style="font-size: 1.125rem; font-weight: 600;">Client</h2>
+                        </div>
+                        <div class="card-body" style="padding: 1.5rem; display: flex; gap: 2rem;">
+                            <div>
+                                <h3 style="font-weight: 600; margin-bottom: .25rem;"><%= document.client.nom_client %></h3>
+                                <p style="color: var(--text-muted); font-size: .875rem;"><%= document.client.code_client %></p>
+                            </div>
+                            <div style="font-size: .875rem;">
+                                <% if (document.client.telephone) { %><p>📞 <%= document.client.telephone %></p><% } %>
+                                <% if (document.client.email) { %><p>✉️ <%= document.client.email %></p><% } %>
+                                <% if (document.client.adresse) { %><p>📍 <%= document.client.adresse %></p><% } %>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="table-responsive">
+                            <table class="data-table" style="font-size: .875rem;">
+                                <thead>
+                                    <tr>
+                                        <th>Article</th>
+                                        <th style="text-align: right;">Qté</th>
+                                        <th style="text-align: right;">Prix Unitaire</th>
+                                        <th style="text-align: right;">Réduction</th>
+                                        <th style="text-align: right;">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% document.lignes.forEach(l => { %>
+                                    <tr>
+                                        <td><strong><%= l.article.code %></strong> - <%= l.article.nom %></td>
+                                        <td style="text-align: right;"><%= parseFloat(l.quantite) %> <%= l.article.unite_mesure %></td>
+                                        <td style="text-align: right;"><%= parseFloat(l.prix_unitaire_applique).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %></td>
+                                        <td style="text-align: right; color: var(--danger);">
+                                            <% if (l.type_reduction_ligne !== 'aucune') { %>
+                                                - <%= parseFloat(l.valeur_reduction_ligne) %><%= l.type_reduction_ligne === 'pourcentage' ? '%' : ' Ar' %>
+                                            <% } else { %>
+                                                —
+                                            <% } %>
+                                        </td>
+                                        <td style="text-align: right; font-weight: 600;"><%= parseFloat(l.montant_ligne).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %></td>
+                                    </tr>
+                                    <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div style="padding: 1.5rem; background: rgba(0,0,0,0.02); display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; border-top: 1px solid var(--border-color);">
+                            <div style="display: flex; justify-content: space-between; width: 250px;">
+                                <span style="color: var(--text-muted);">Montant Brut</span>
+                                <span><%= parseFloat(document.montant_brut).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; width: 250px; color: var(--danger);">
+                                <span>Total Remises</span>
+                                <span>- <%= parseFloat(document.montant_remise).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; width: 250px; border-top: 1px solid var(--border-color); padding-top: .5rem; margin-top: .25rem;">
+                                <span style="font-weight: 600; font-size: 1.125rem;">Montant Net</span>
+                                <span style="font-weight: 700; font-size: 1.25rem; color: var(--accent);"><%= parseFloat(document.montant_net).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <% if (document.commentaire) { %>
+                    <div class="card">
+                        <div class="card-body" style="padding: 1.5rem;">
+                            <h3 style="font-size: .875rem; font-weight: 600; margin-bottom: .5rem;">Notes / Conditions</h3>
+                            <p style="font-size: .875rem; color: var(--text-muted); white-space: pre-wrap;"><%= document.commentaire %></p>
+                        </div>
+                    </div>
+                    <% } %>
+
+                </div>
+
+                <!-- COLONNE DROITE -->
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    
+                    <!-- Bloc Financier / Paiements -->
+                    <% if (document.type_document === 'facture') { %>
+                        
+                        <div class="card" style="background: <%= solde_du > 0 ? 'var(--bg-app)' : 'rgba(16, 185, 129, 0.05)' %>;">
+                            <div class="card-body" style="padding: 1.5rem; text-align: center;">
+                                <p style="color: var(--text-muted); font-size: .875rem; margin-bottom: .5rem;">Reste à payer</p>
+                                <h2 style="font-size: 2rem; font-weight: 700; color: <%= solde_du > 0 ? 'var(--danger)' : 'var(--success)' %>;">
+                                    <%= solde_du.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar
+                                </h2>
+                                <% if (solde_du <= 0) { %>
+                                    <p style="color: var(--success); font-weight: 600; margin-top: .5rem;">FACTURE SOLDÉE ✓</p>
+                                <% } %>
+                            </div>
+                        </div>
+
+                        <% if (document.statut !== 'brouillon' && solde_du > 0) { %>
+                        <div class="card">
+                            <div class="card-header" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+                                <h2 style="font-size: 1.125rem; font-weight: 600;">Enregistrer un paiement</h2>
+                            </div>
+                            <div class="card-body" style="padding: 1.5rem;">
+                                <form action="/documents/<%= document.id_document %>/paiements" method="POST">
+                                    <div class="form-group">
+                                        <label>Montant (Ar)</label>
+                                        <input type="number" step="0.01" name="montant" class="form-control" max="<%= solde_du %>" required placeholder="Max: <%= solde_du %>">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Mode de paiement</label>
+                                        <select name="id_mode_paiement" class="form-control" required>
+                                            <% modesPaiement.forEach(m => { %>
+                                                <option value="<%= m.id_mode_paiement %>"><%= m.libelle %></option>
+                                            <% }) %>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Date</label>
+                                        <input type="date" name="date_paiement" class="form-control" required value="<%= new Date().toISOString().split('T')[0] %>">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Référence (ex: n° chèque)</label>
+                                        <input type="text" name="reference" class="form-control">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-block">Encaisser</button>
+                                </form>
+                            </div>
+                        </div>
+                        <% } %>
+
+                        <% if (document.paiements && document.paiements.length > 0) { %>
+                        <div class="card">
+                            <div class="card-header" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+                                <h2 style="font-size: 1.125rem; font-weight: 600;">Historique des paiements</h2>
+                            </div>
+                            <div class="card-body" style="padding: 0;">
+                                <ul style="list-style: none; padding: 0; margin: 0;">
+                                    <% document.paiements.forEach(p => { %>
+                                    <li style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                                        <div>
+                                            <p style="font-weight: 600; margin-bottom: .125rem;"><%= p.mode_paiement.libelle %></p>
+                                            <p style="font-size: .75rem; color: var(--text-muted);">
+                                                <%= new Date(p.date_paiement).toLocaleDateString('fr-FR') %>
+                                                <% if (p.commentaire) { %> - Réf: <%= p.commentaire %><% } %>
+                                            </p>
+                                        </div>
+                                        <div style="font-weight: 600; color: var(--success);">
+                                            + <%= parseFloat(p.montant).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar
+                                        </div>
+                                    </li>
+                                    <% }) %>
+                                </ul>
+                            </div>
+                        </div>
+                        <% } %>
+                        
+                    <% } else { %>
+                        <!-- Proforma : Pas de paiement -->
+                        <div class="card" style="background: rgba(59, 130, 246, 0.05);">
+                            <div class="card-body" style="padding: 1.5rem; text-align: center;">
+                                <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">
+                                    <%= parseFloat(document.montant_net).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar
+                                </h2>
+                                <p style="color: var(--text-muted); font-size: .875rem; margin-top: .5rem;">Total du devis / proforma</p>
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+<%- include('../partials/footer') %>

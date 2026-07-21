@@ -12,6 +12,7 @@ const catalogueRoutes = require('./src/routes/catalogue.routes');
 const clientRoutes = require('./src/routes/client.routes');
 const stockRoutes = require('./src/routes/stock.routes');
 const depenseRoutes = require('./src/routes/depense.routes');
+const documentRoutes = require('./src/routes/document.routes');
 
 const app = express();
 
@@ -53,6 +54,7 @@ app.use('/catalogue', catalogueRoutes);
 app.use('/clients', clientRoutes);
 app.use('/stock', stockRoutes);
 app.use('/depenses', depenseRoutes);
+app.use('/documents', documentRoutes);
 
 // Redirect root to dashboard (which will redirect to login if not authenticated)
 app.get('/', (req, res) => {
