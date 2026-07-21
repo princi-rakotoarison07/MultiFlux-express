@@ -6,6 +6,8 @@ require('dotenv').config();
 
 const authRoutes = require('./src/routes/auth.routes');
 const dashboardRoutes = require('./src/routes/dashboard.routes');
+const profileRoutes = require('./src/routes/profile.routes');
+const configRoutes = require('./src/routes/config.routes');
 
 const app = express();
 
@@ -38,6 +40,8 @@ app.use((req, res, next) => {
 // Routes
 app.use('/auth', authRoutes);
 app.use('/dashboard', dashboardRoutes);
+app.use('/profile', profileRoutes);
+app.use('/config', configRoutes);
 
 // Redirect root to dashboard (which will redirect to login if not authenticated)
 app.get('/', (req, res) => {

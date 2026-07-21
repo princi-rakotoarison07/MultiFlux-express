@@ -54,6 +54,25 @@ class UserModel {
             orderBy: { nom_utilisateur: 'asc' },
         });
     }
+
+    /**
+     * Met à jour un utilisateur
+     */
+    static async update(id, data) {
+        return prisma.utilisateur.update({
+            where: { id_utilisateur: id },
+            data,
+        });
+    }
+
+    /**
+     * Supprime un utilisateur
+     */
+    static async delete(id) {
+        return prisma.utilisateur.delete({
+            where: { id_utilisateur: id },
+        });
+    }
 }
 
 module.exports = UserModel;

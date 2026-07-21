@@ -1,0 +1,71 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/sidebar') %>
+
+<div class="main-content">
+    <%- include('../../partials/header') %>
+
+    <div class="content-wrapper">
+        <header class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div>
+                <h1 class="page-title">Utilisateurs</h1>
+                <p class="page-subtitle">Gérez les comptes utilisateurs de l'application.</p>
+            </div>
+            <div>
+                <a href="/config/users/create" class="btn btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.5rem;">
+                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    Ajouter un utilisateur
+                </a>
+            </div>
+        </header>
+
+        <%- include('../../partials/messages') %>
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="data-table" style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr>
+                            <th style="text-align: left; padding: 1rem; border-bottom: 1px solid #e2e8f0;">Nom</th>
+                            <th style="text-align: left; padding: 1rem; border-bottom: 1px solid #e2e8f0;">Email / Login</th>
+                            <th style="text-align: left; padding: 1rem; border-bottom: 1px solid #e2e8f0;">Rôle</th>
+                            <th style="text-align: left; padding: 1rem; border-bottom: 1px solid #e2e8f0;">Statut</th>
+                            <th style="text-align: right; padding: 1rem; border-bottom: 1px solid #e2e8f0;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% users.forEach(u => { %>
+                        <tr>
+                            <td style="padding: 1rem; border-bottom: 1px solid #f1f5f9;"><%= u.nom_utilisateur %></td>
+                            <td style="padding: 1rem; border-bottom: 1px solid #f1f5f9;"><%= u.login %></td>
+                            <td style="padding: 1rem; border-bottom: 1px solid #f1f5f9;">
+                                <span class="badge" style="background: #e0e7ff; color: #3730a3; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.875rem;">
+                                    <%= u.role.libelle %>
+                                </span>
+                            </td>
+                            <td style="padding: 1rem; border-bottom: 1px solid #f1f5f9;">
+                                <% if(u.actif) { %>
+                                    <span style="color: #16a34a; font-weight: 500;">Actif</span>
+                                <% } else { %>
+                                    <span style="color: #dc2626; font-weight: 500;">Inactif</span>
+                                <% } %>
+                            </td>
+                            <td style="padding: 1rem; border-bottom: 1px solid #f1f5f9; text-align: right;">
+                                <a href="/config/users/edit/<%= u.id_utilisateur %>" class="btn btn-outline" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">Modifier</a>
+                            </td>
+                        </tr>
+                        <% }) %>
+                        <% if(users.length === 0) { %>
+                        <tr>
+                            <td colspan="5" style="padding: 2rem; text-align: center; color: #64748b;">Aucun utilisateur trouvé.</td>
+                        </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../../partials/footer') %>

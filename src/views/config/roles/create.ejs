@@ -1,0 +1,47 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/sidebar') %>
+
+<div class="main-content">
+    <%- include('../../partials/header') %>
+
+    <div class="content-wrapper">
+        <header class="page-header" style="margin-bottom: 2rem;">
+            <a href="/config/roles" style="color: #6366f1; text-decoration: none; display: inline-flex; align-items: center; margin-bottom: 1rem; font-size: 0.875rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.25rem;">
+                    <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                </svg>
+                Retour aux rôles
+            </a>
+            <h1 class="page-title"><%= typeof role !== 'undefined' ? 'Modifier le rôle' : 'Ajouter un rôle' %></h1>
+        </header>
+
+        <%- include('../../partials/messages') %>
+
+        <div class="card" style="max-width: 600px;">
+            <div class="card-body">
+                <form action="<%= typeof role !== 'undefined' ? '/config/roles/edit/' + role.id_role : '/config/roles/create' %>" method="POST">
+                    <div class="form-group">
+                        <label for="code">Code (ex: ADMIN, CAISSIER)</label>
+                        <input type="text" id="code" name="code" class="form-control" value="<%= typeof role !== 'undefined' ? role.code : '' %>" required style="text-transform: uppercase;">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="libelle">Libellé</label>
+                        <input type="text" id="libelle" name="libelle" class="form-control" value="<%= typeof role !== 'undefined' ? role.libelle : '' %>" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description (optionnelle)</label>
+                        <textarea id="description" name="description" class="form-control" rows="3"><%= typeof role !== 'undefined' ? role.description : '' %></textarea>
+                    </div>
+
+                    <div class="form-actions" style="margin-top: 1.5rem;">
+                        <button type="submit" class="btn btn-primary"><%= typeof role !== 'undefined' ? 'Mettre à jour' : 'Créer le rôle' %></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../../partials/footer') %>
