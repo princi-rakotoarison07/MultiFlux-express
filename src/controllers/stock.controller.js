@@ -99,7 +99,7 @@ exports.apiGetMouvements = async (req, res) => {
             where,
             include: {
                 article: { select: { code: true, nom: true, unite_mesure: true } },
-                utilisateur: { select: { identifiant: true } }
+                utilisateur: { select: { login: true, nom_utilisateur: true } }
             },
             orderBy: { date_mouvement: 'desc' },
             skip,
