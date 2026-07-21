@@ -1,0 +1,73 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/sidebar') %>
+
+<div class="main-content">
+    <%- include('../../partials/header') %>
+
+    <div class="content-wrapper">
+        <header class="page-header" style="margin-bottom: 2rem;">
+            <a href="/config/users" style="color: #6366f1; text-decoration: none; display: inline-flex; align-items: center; margin-bottom: 1rem; font-size: 0.875rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.25rem;">
+                    <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                </svg>
+                Retour aux utilisateurs
+            </a>
+            <h1 class="page-title"><%= typeof userObj !== 'undefined' ? 'Modifier l\'utilisateur' : 'Ajouter un utilisateur' %></h1>
+        </header>
+
+        <%- include('../../partials/messages') %>
+
+        <div class="card" style="max-width: 600px;">
+            <div class="card-body">
+                <form action="<%= typeof userObj !== 'undefined' ? '/config/users/edit/' + userObj.id_utilisateur : '/config/users/create' %>" method="POST">
+                    <div class="form-group">
+                        <label for="nom_utilisateur">Nom d'utilisateur</label>
+                        <input type="text" id="nom_utilisateur" name="nom_utilisateur" class="form-control" value="<%= typeof userObj !== 'undefined' ? userObj.nom_utilisateur : '' %>" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="login">Login (Email)</label>
+                        <input type="email" id="login" name="login" class="form-control" value="<%= typeof userObj !== 'undefined' ? userObj.login : '' %>" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Mot de passe <%= typeof userObj !== 'undefined' ? '(laisser vide pour ne pas modifier)' : '' %></label>
+                        <input type="password" id="password" name="password" class="form-control" <%= typeof userObj === 'undefined' ? 'required' : '' %>>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_role">Rôle</label>
+                        <select id="id_role" name="id_role" class="form-control" required>
+                            <option value="">Sélectionner un rôle</option>
+                            <% roles.forEach(r => { %>
+                                <option value="<%= r.id_role %>" <%= (typeof userObj !== 'undefined' && userObj.id_role === r.id_role) ? 'selected' : '' %>><%= r.libelle %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+
+                    <% if (typeof userObj !== 'undefined') { %>
+                    <div class="form-group" style="display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem;">
+                        <input type="checkbox" id="actif" name="actif" <%= userObj.actif ? 'checked' : '' %>>
+                        <label for="actif" style="margin-bottom: 0;">Compte actif</label>
+                    </div>
+                    <% } else { %>
+                        <input type="hidden" name="actif" value="true">
+                    <% } %>
+
+                    <div class="form-actions" style="margin-top: 1.5rem;">
+                        <button type="submit" class="btn btn-primary"><%= typeof userObj !== 'undefined' ? 'Mettre à jour' : 'Créer l\'utilisateur' %></button>
+                    </div>
+                </form>
+                
+                <% if(typeof userObj !== 'undefined' && userObj.id_utilisateur !== user.id) { %>
+                    <form action="/config/users/delete/<%= userObj.id_utilisateur %>" method="POST" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?');" style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #e2e8f0;">
+                        <p style="margin-bottom: 1rem; color: #64748b; font-size: 0.875rem;">Zone de danger : cette action est irréversible.</p>
+                        <button type="submit" class="btn btn-outline" style="color: #ef4444; border-color: #ef4444;">Supprimer cet utilisateur</button>
+                    </form>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../../partials/footer') %>

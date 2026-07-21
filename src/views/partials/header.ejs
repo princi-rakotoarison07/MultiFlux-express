@@ -9,7 +9,7 @@
     </div>
     <div class="header-right">
         <span class="header-date"><%= new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) %></span>
-        <div class="user-profile">
+        <a href="/profile" class="user-profile" aria-label="Mon profil" style="text-decoration: none; color: inherit;">
             <div class="user-info">
                 <span class="user-name"><%= user ? user.name : 'Utilisateur' %></span>
                 <span class="user-role"><%= user ? user.roleName : 'Rôle' %></span>
@@ -17,7 +17,7 @@
             <div class="avatar" aria-hidden="true">
                 <%= user ? user.name.charAt(0).toUpperCase() : 'U' %>
             </div>
-        </div>
+        </a>
     </div>
 </header>
 <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
