@@ -1,0 +1,380 @@
+<%- include('../../partials/head') %>
+<div class="app-layout">
+    <%- include('../../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../../partials/header') %>
+
+        <section class="content-body" aria-label="<%= title %>">
+            <header class="page-header" style="margin-bottom: 1.5rem;">
+                <a href="/catalogue/articles" style="color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; margin-bottom: .75rem; font-size: .8125rem; gap: .25rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                    </svg>
+                    Retour aux articles
+                </a>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <h1 class="page-title" style="display: flex; align-items: center; gap: .75rem;">
+                            <%= article.nom %>
+                            <% if (article.actif) { %>
+                                <span class="badge badge-success" style="font-size: .75rem;">Actif</span>
+                            <% } else { %>
+                                <span class="badge badge-danger" style="font-size: .75rem;">Inactif</span>
+                            <% } %>
+                        </h1>
+                        <p class="page-subtitle" style="font-family: monospace;"><%= article.code %> &bull; <%= article.categorie ? article.categorie.libelle : 'Sans catégorie' %></p>
+                    </div>
+                    
+                    <div style="text-align: right;">
+                        <p style="font-size: .875rem; color: var(--text-muted); margin-bottom: .25rem;">Tarif Actuel</p>
+                        <% if (tarifActif) { %>
+                            <span class="badge badge-primary" style="font-size: 1.25rem; padding: .5rem 1rem;"><%= parseFloat(tarifActif.prix_unitaire).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</span>
+                        <% } else { %>
+                            <span class="badge badge-warning" style="font-size: 1rem; padding: .5rem 1rem;">Aucun tarif</span>
+                        <% } %>
+                    </div>
+                </div>
+            </header>
+
+            <%- include('../../partials/messages') %>
+
+            <div class="dashboard-grid" style="grid-template-columns: 1fr 1fr; align-items: start;">
+                <!-- COLONNE GAUCHE : Historique des Tarifs -->
+                <div class="card">
+                    <div class="card-header" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+                        <h2 style="font-size: 1.125rem; font-weight: 600;">Historique des Tarifs</h2>
+                    </div>
+                    <div class="card-body">
+                        <!-- Formulaire Nouveau Tarif -->
+                        <div style="background: var(--bg-app); padding: 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.5rem;">
+                            <h3 style="font-size: .875rem; margin-bottom: 1rem;">Appliquer un nouveau tarif</h3>
+                            <form action="/catalogue/articles/<%= article.id_article %>/tarifs" method="POST" style="display: flex; gap: 1rem; align-items: flex-end;">
+                                <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                    <label for="prix_unitaire">Prix Unitaire (Ar)</label>
+                                    <input type="number" step="0.01" id="prix_unitaire" name="prix_unitaire" class="form-control" required placeholder="Ex: 5000">
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                    <label for="date_debut">Date d'application</label>
+                                    <input type="date" id="date_debut" name="date_debut" class="form-control" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="height: 38px;">Enregistrer</button>
+                            </form>
+                        </div>
+
+                        <!-- Timeline -->
+                        <div class="table-responsive">
+                            <table class="data-table" style="font-size: .875rem;">
+                                <thead>
+                                    <tr>
+                                        <th>Date de début</th>
+                                        <th>Date de fin</th>
+                                        <th style="text-align: right;">Prix Unitaire</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% tarifs.forEach(t => { %>
+                                    <tr <%= (tarifActif && tarifActif.id_tarif === t.id_tarif) ? 'style="background: rgba(29, 78, 216, 0.04);"' : '' %>>
+                                        <td>
+                                            <%= new Date(t.date_debut).toLocaleDateString('fr-FR') %>
+                                            <% if (tarifActif && tarifActif.id_tarif === t.id_tarif) { %>
+                                                <span class="badge badge-success" style="font-size: .65rem; margin-left: .5rem;">Actif</span>
+                                            <% } %>
+                                        </td>
+                                        <td><%= t.date_fin ? new Date(t.date_fin).toLocaleDateString('fr-FR') : '—' %></td>
+                                        <td style="text-align: right; font-weight: 500;"><%= parseFloat(t.prix_unitaire).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</td>
+                                    </tr>
+                                    <% }) %>
+                                    <% if (tarifs.length === 0) { %>
+                                    <tr>
+                                        <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 2rem;">Aucun tarif enregistré.</td>
+                                    </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLONNE DROITE : Nomenclature (BOM) - Uniquement si Service -->
+                <% if (article.type_article === 'service') { %>
+                <div class="card">
+                    <div class="card-header" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+                        <h2 style="font-size: 1.125rem; font-weight: 600;">Nomenclature (Composition)</h2>
+                        <p style="font-size: .8125rem; color: var(--text-muted); margin-top: .25rem;">Les consommables déduits automatiquement lors de la vente de ce service.</p>
+                    </div>
+                    <div class="card-body">
+                        
+                        <!-- Formulaire Ajout Composant (AJAX) -->
+                        <div style="display: flex; gap: .75rem; margin-bottom: 1.5rem; align-items: flex-end;">
+                            <div class="form-group" style="margin-bottom: 0; flex: 2;">
+                                <label for="bom_consommable">Consommable</label>
+                                <select id="bom_consommable" class="form-control">
+                                    <option value="">— Sélectionner un article —</option>
+                                    <% consommablesDisponibles.forEach(c => { %>
+                                        <option value="<%= c.id_article %>"><%= c.nom %> (<%= c.unite_mesure %>)</option>
+                                    <% }) %>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                <label for="bom_quantite">Qté</label>
+                                <input type="number" step="0.001" id="bom_quantite" class="form-control" placeholder="0.00">
+                            </div>
+                            <button id="btnAddComposant" type="button" class="btn btn-outline" style="height: 38px;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                            </button>
+                        </div>
+                        
+                        <div id="bomError" style="color: var(--danger); font-size: .875rem; margin-bottom: 1rem; display: none;"></div>
+
+                        <div class="table-responsive">
+                            <table class="data-table" style="font-size: .875rem;" id="bomTable">
+                                <thead>
+                                    <tr>
+                                        <th>Composant</th>
+                                        <th style="text-align: right;">Qté</th>
+                                        <th style="text-align: right;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bomTbody">
+                                    <tr>
+                                        <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 1rem;">Chargement...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+                <% } %>
+            </div>
+
+            <!-- STOCK CHART (Uniquement si gere_stock) -->
+            <% if (article.gere_stock) { %>
+            <div class="card" style="margin-top: 1.5rem;">
+                <div class="card-header" style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h2 style="font-size: 1.125rem; font-weight: 600;">Évolution du Stock (30 derniers jours)</h2>
+                        <p style="font-size: .8125rem; color: var(--text-muted); margin-top: .25rem;">Niveau actuel : <strong style="color: var(--text-primary);"><%= stockInfo ? stockInfo.quantite_actuelle : 0 %> <%= article.unite_mesure %></strong> (Seuil d'alerte : <%= stockInfo ? stockInfo.seuil_alerte : 0 %>)</p>
+                    </div>
+                </div>
+                <div class="card-body" style="padding: 1.5rem;">
+                    <canvas id="stockChart" height="80"></canvas>
+                </div>
+            </div>
+            <% } %>
+        </section>
+    </main>
+</div>
+
+<% if (article.type_article === 'service') { %>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const articleId = <%= article.id_article %>;
+        const tbody = document.getElementById('bomTbody');
+        const btnAdd = document.getElementById('btnAddComposant');
+        const selectCons = document.getElementById('bom_consommable');
+        const inputQty = document.getElementById('bom_quantite');
+        const errorDiv = document.getElementById('bomError');
+
+        function loadComposants() {
+            fetch(`/api/articles/${articleId}/composants`)
+                .then(res => res.json())
+                .then(data => {
+                    renderTable(data);
+                })
+                .catch(err => {
+                    console.error(err);
+                    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:red;">Erreur de chargement.</td></tr>';
+                });
+        }
+
+        function renderTable(composants) {
+            tbody.innerHTML = '';
+            if (composants.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">Aucun composant défini.</td></tr>';
+                return;
+            }
+
+            composants.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${c.consommable.nom}</td>
+                    <td style="text-align: right; font-weight: 500;">${parseFloat(c.quantite_consommee)} ${c.consommable.unite_mesure}</td>
+                    <td style="text-align: right;">
+                        <button type="button" class="btn btn-outline btn-sm btn-delete" data-id="${c.id_composant}" title="Retirer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--danger);"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Bind delete events
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const idComposant = this.getAttribute('data-id');
+                    if (confirm('Retirer ce composant de la nomenclature ?')) {
+                        fetch(`/api/articles/${articleId}/composants/${idComposant}`, {
+                            method: 'DELETE'
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.success) {
+                                loadComposants();
+                            }
+                        });
+                    }
+                });
+            });
+        }
+
+        btnAdd.addEventListener('click', () => {
+            const id_cons = selectCons.value;
+            const qte = inputQty.value;
+            errorDiv.style.display = 'none';
+
+            if (!id_cons || !qte || qte <= 0) {
+                errorDiv.textContent = 'Veuillez sélectionner un consommable et saisir une quantité > 0.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            fetch(`/api/articles/${articleId}/composants`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id_article_consommable: id_cons,
+                    quantite_consommee: qte
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    errorDiv.textContent = data.error;
+                    errorDiv.style.display = 'block';
+                } else {
+                    selectCons.value = '';
+                    inputQty.value = '';
+                    loadComposants();
+                }
+            })
+            .catch(err => {
+                errorDiv.textContent = 'Erreur serveur.';
+                errorDiv.style.display = 'block';
+            });
+        });
+
+        loadComposants();
+    });
+</script>
+<% } %>
+
+<% if (article.gere_stock) { %>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const ctx = document.getElementById('stockChart').getContext('2d');
+        const mouvements = <%- JSON.stringify(mouvements30j) %>;
+        let currentStock = <%= stockInfo ? parseFloat(stockInfo.quantite_actuelle) : 0 %>;
+        const seuilAlerte = <%= stockInfo ? parseFloat(stockInfo.seuil_alerte) : 0 %>;
+
+        // On va reconstituer l'historique du stock à l'envers depuis le stock actuel.
+        // Ou plus simple, on simule l'évolution chronologique.
+        // Mouvements = ASC.
+        // Si on fait la somme des qty, on a la variation des 30j. 
+        // Initial stock (30 days ago) = currentStock - (sum of all variation).
+        
+        let totalVariation = 0;
+        mouvements.forEach(m => {
+            const q = parseFloat(m.quantite);
+            totalVariation += (m.type_mouvement === 'entree' ? q : -q);
+        });
+
+        let simulatedStock = currentStock - totalVariation;
+        
+        // Group by day for the chart
+        const dailyData = {};
+        const today = new Date();
+        for (let i = 30; i >= 0; i--) {
+            const d = new Date(today);
+            d.setDate(d.getDate() - i);
+            const dateStr = d.toISOString().split('T')[0];
+            dailyData[dateStr] = null; // Will fill below
+        }
+
+        let runningStock = simulatedStock;
+        let mIndex = 0;
+
+        Object.keys(dailyData).forEach(dateStr => {
+            // Appliquer les mouvements de ce jour
+            while (mIndex < mouvements.length && mouvements[mIndex].date_mouvement.startsWith(dateStr)) {
+                const m = mouvements[mIndex];
+                const q = parseFloat(m.quantite);
+                runningStock += (m.type_mouvement === 'entree' ? q : -q);
+                mIndex++;
+            }
+            dailyData[dateStr] = runningStock;
+        });
+
+        const labels = Object.keys(dailyData).map(d => {
+            const [y, m, day] = d.split('-');
+            return `${day}/${m}`;
+        });
+        const dataPoints = Object.values(dailyData);
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Niveau de stock',
+                    data: dataPoints,
+                    borderColor: 'rgba(59, 130, 246, 1)',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.1,
+                    pointRadius: 2,
+                    pointBackgroundColor: 'rgba(59, 130, 246, 1)'
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y + ' <%= article.unite_mesure %>';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        // Tracer une ligne pour le seuil d'alerte si > 0
+                        grid: {
+                            color: function(context) {
+                                if (seuilAlerte > 0 && context.tick.value === seuilAlerte) {
+                                    return 'rgba(239, 68, 68, 0.5)'; // Red line for threshold
+                                }
+                                return 'rgba(0,0,0,0.05)';
+                            },
+                            lineWidth: function(context) {
+                                if (seuilAlerte > 0 && context.tick.value === seuilAlerte) return 2;
+                                return 1;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+<% } %>
+
+<%- include('../../partials/footer') %>

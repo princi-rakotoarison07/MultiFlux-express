@@ -1,0 +1,79 @@
+<%- include('../../partials/head') %>
+<div class="app-layout">
+    <%- include('../../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../../partials/header') %>
+
+        <section class="content-body" aria-label="<%= title %>">
+            <header class="page-header" style="margin-bottom: 1.5rem;">
+                <a href="/config/<%= entityName %>" style="color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; margin-bottom: .75rem; font-size: .8125rem; gap: .25rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                    </svg>
+                    Retour à la liste
+                </a>
+                <h1 class="page-title"><%= title %></h1>
+            </header>
+
+            <%- include('../../partials/messages') %>
+
+            <div class="card" style="max-width: 640px;">
+                <div class="card-body">
+                    <form action="/config/<%= entityName %>/<%= record ? 'edit/' + record[config.idField] : 'create' %>" method="POST">
+                        <% config.fields.forEach(field => { %>
+                            
+                            <% if (field.type === 'switch') { %>
+                                <div class="form-group" style="margin-top: 1.5rem;">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="<%= field.name %>" name="<%= field.name %>" <%= (record ? record[field.name] : field.default) ? 'checked' : '' %>>
+                                        <span class="toggle-label"><%= field.label %></span>
+                                        <span class="toggle-track"></span>
+                                    </label>
+                                    <% if (field.hint) { %>
+                                        <p style="margin-top: .375rem; font-size: .75rem; color: var(--text-muted);"><%= field.hint %></p>
+                                    <% } %>
+                                </div>
+
+                            <% } else if (field.type === 'text') { %>
+                                <div class="form-group">
+                                    <label for="<%= field.name %>"><%= field.label %></label>
+                                    <input type="text" id="<%= field.name %>" name="<%= field.name %>" class="form-control" value="<%= record ? (record[field.name] || '') : '' %>" placeholder="<%= field.placeholder || '' %>" <%= field.required ? 'required' : '' %>>
+                                </div>
+
+                            <% } else if (field.type === 'textarea') { %>
+                                <div class="form-group">
+                                    <label for="<%= field.name %>"><%= field.label %></label>
+                                    <textarea id="<%= field.name %>" name="<%= field.name %>" class="form-control" rows="3" placeholder="<%= field.placeholder || '' %>" <%= field.required ? 'required' : '' %>><%= record ? (record[field.name] || '') : '' %></textarea>
+                                </div>
+
+                            <% } else if (field.type === 'select') { %>
+                                <div class="form-group">
+                                    <label for="<%= field.name %>"><%= field.label %></label>
+                                    <select id="<%= field.name %>" name="<%= field.name %>" class="form-control" <%= field.required ? 'required' : '' %>>
+                                        <option value="">— Sélectionner —</option>
+                                        <% field.options.forEach(opt => { %>
+                                            <option value="<%= opt.value %>" <%= (record && record[field.name] === opt.value) ? 'selected' : '' %>><%= opt.label %></option>
+                                        <% }) %>
+                                    </select>
+                                </div>
+
+                            <% } %>
+                        <% }) %>
+
+                        <div style="margin-top: 2rem; display: flex; gap: .75rem; align-items: center;">
+                            <button type="submit" class="btn btn-primary">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+                                </svg>
+                                <%= record ? 'Mettre à jour' : 'Créer' %>
+                            </button>
+                            <a href="/config/<%= entityName %>" class="btn btn-outline">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+<%- include('../../partials/footer') %>

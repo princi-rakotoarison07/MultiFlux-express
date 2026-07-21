@@ -21,5 +21,14 @@ router.post('/roles/create', configController.postCreateRole);
 router.get('/roles/edit/:id', configController.getEditRole);
 router.post('/roles/edit/:id', configController.postEditRole);
 router.post('/roles/delete/:id', configController.deleteRole);
+const genericCrudController = require('../controllers/genericCrud.controller');
+
+// Routes génériques JSON
+router.get('/:entity', genericCrudController.getList);
+router.get('/:entity/create', genericCrudController.getCreate);
+router.post('/:entity/create', genericCrudController.postCreate);
+router.get('/:entity/edit/:id', genericCrudController.getEdit);
+router.post('/:entity/edit/:id', genericCrudController.postEdit);
+router.post('/:entity/delete/:id', genericCrudController.postDelete);
 
 module.exports = router;

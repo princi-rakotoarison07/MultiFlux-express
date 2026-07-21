@@ -1,10 +1,11 @@
 <%- include('../../partials/head') %>
-<%- include('../../partials/sidebar') %>
+<div class="app-layout">
+    <%- include('../../partials/sidebar') %>
 
-<div class="main-content">
-    <%- include('../../partials/header') %>
+    <main class="main-content" role="main">
+        <%- include('../../partials/header') %>
 
-    <div class="content-wrapper">
+        <section class="content-body" aria-label="Gestion des Rôles">
         <header class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
             <div>
                 <h1 class="page-title">Rôles</h1>
@@ -56,7 +57,7 @@
                 </table>
             </div>
         </div>
-    </div>
+        </section>
+    </main>
 </div>
-
 <%- include('../../partials/footer') %>

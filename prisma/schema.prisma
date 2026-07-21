@@ -8,9 +8,10 @@ datasource db {
 }
 
 model Role {
-  id_role     Int           @id @default(autoincrement())
-  code        String        @unique @db.VarChar(30)
-  libelle     String        @db.VarChar(100)
+  id_role      Int           @id @default(autoincrement())
+  code         String        @unique @db.VarChar(30)
+  libelle      String        @db.VarChar(100)
+  description  String?       @db.VarChar(255)
   utilisateurs Utilisateur[]
 
   @@map("roles")
@@ -138,7 +139,9 @@ model CategorieDepense {
   id_categorie_depense  Int       @id @default(autoincrement())
   code                  String    @unique @db.VarChar(30)
   libelle               String    @db.VarChar(100)
+  description           String?   @db.VarChar(255)
   necessite_article     Boolean   @default(false)
+  actif                 Boolean   @default(true)
 
   depenses              Depense[]
 
