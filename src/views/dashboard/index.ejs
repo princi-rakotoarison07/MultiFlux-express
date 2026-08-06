@@ -1,147 +1,208 @@
 <%- include('../partials/head') %>
 <div class="app-layout">
     <%- include('../partials/sidebar') %>
-
     <main class="main-content" role="main">
         <%- include('../partials/header') %>
-
-        <section class="content-body" aria-label="Contenu principal">
-            <% if(success_msg && success_msg.length > 0){ %>
-                <div class="alert alert-success" role="alert">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
-                    </svg>
-                    <span><%= success_msg %></span>
+        <section class="content-body" aria-label="Tableau de bord">
+            <header class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;">
+                <div>
+                    <h1 class="page-title">Tableau de bord</h1>
+                    <p class="page-subtitle">Vue d'ensemble de votre activité en temps réel.</p>
                 </div>
-            <% } %>
+                <a href="/dashboard/rapports" class="btn btn-outline" style="gap:.4rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="8" y="13" width="8" height="4"/></svg>
+                    Rapports
+                </a>
+            </header>
+            <%- include('../partials/messages') %>
 
-            <!-- Page Header -->
-            <div class="page-header">
-                <h1>Bonjour, <%= user.name %></h1>
-                <p>Voici l'aperçu de votre activité du jour</p>
+            <!-- KPI Cards -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.25rem;margin-bottom:2rem;">
+                <div class="card" style="border-left:4px solid var(--accent);padding:1.25rem;">
+                    <p style="color:var(--text-muted);font-size:.75rem;text-transform:uppercase;font-weight:600;margin-bottom:.5rem;">CA du jour</p>
+                    <h3 style="font-size:1.375rem;font-weight:700;margin:0;"><%= stats.caJour.toLocaleString('fr-FR',{minimumFractionDigits:0}) %> <small style="font-size:.75rem;font-weight:400;">Ar</small></h3>
+                </div>
+                <div class="card" style="border-left:4px solid #10b981;padding:1.25rem;">
+                    <p style="color:var(--text-muted);font-size:.75rem;text-transform:uppercase;font-weight:600;margin-bottom:.5rem;">CA du mois</p>
+                    <h3 style="font-size:1.375rem;font-weight:700;margin:0;"><%= stats.caMois.toLocaleString('fr-FR',{minimumFractionDigits:0}) %> <small style="font-size:.75rem;font-weight:400;">Ar</small></h3>
+                </div>
+                <div class="card" style="border-left:4px solid var(--danger);padding:1.25rem;">
+                    <p style="color:var(--text-muted);font-size:.75rem;text-transform:uppercase;font-weight:600;margin-bottom:.5rem;">Dépenses (mois)</p>
+                    <h3 style="font-size:1.375rem;font-weight:700;margin:0;"><%= stats.totalDepensesMois.toLocaleString('fr-FR',{minimumFractionDigits:0}) %> <small style="font-size:.75rem;font-weight:400;">Ar</small></h3>
+                </div>
+                <div class="card" style="border-left:4px solid <%= stats.beneficeMois >= 0 ? '#10b981' : 'var(--danger)' %>;padding:1.25rem;">
+                    <p style="color:var(--text-muted);font-size:.75rem;text-transform:uppercase;font-weight:600;margin-bottom:.5rem;">Bénéfice estimé</p>
+                    <h3 style="font-size:1.375rem;font-weight:700;margin:0;color:<%= stats.beneficeMois >= 0 ? '#10b981' : 'var(--danger)' %>;"><%= stats.beneficeMois.toLocaleString('fr-FR',{minimumFractionDigits:0}) %> <small style="font-size:.75rem;font-weight:400;">Ar</small></h3>
+                </div>
+                <div class="card" style="border-left:4px solid var(--warning);padding:1.25rem;">
+                    <p style="color:var(--text-muted);font-size:.75rem;text-transform:uppercase;font-weight:600;margin-bottom:.5rem;">Proformas en attente</p>
+                    <h3 style="font-size:1.375rem;font-weight:700;margin:0;"><%= stats.proformas %></h3>
+                    <a href="/documents/proformas" style="font-size:.7rem;color:var(--accent);text-decoration:none;margin-top:.5rem;display:inline-block;">Voir &rarr;</a>
+                </div>
+                <div class="card" style="border-left:4px solid #8b5cf6;padding:1.25rem;">
+                    <p style="color:var(--text-muted);font-size:.75rem;text-transform:uppercase;font-weight:600;margin-bottom:.5rem;">Clients actifs</p>
+                    <h3 style="font-size:1.375rem;font-weight:700;margin:0;"><%= stats.totalClients %></h3>
+                    <a href="/clients" style="font-size:.7rem;color:var(--accent);text-decoration:none;margin-top:.5rem;display:inline-block;">Gérer &rarr;</a>
+                </div>
             </div>
 
-            <!-- Statistics Cards -->
-            <div class="stats-grid">
-                <article class="stat-card">
-                    <div class="stat-icon blue" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Chiffre d'affaires</p>
-                        <p class="stat-value"><%= typeof stats !== 'undefined' ? stats.caJour : 0 %> Ar</p>
-                        <p class="stat-meta">Aujourd'hui</p>
-                    </div>
-                </article>
-
-                <article class="stat-card">
-                    <div class="stat-icon green" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Factures validées</p>
-                        <p class="stat-value"><%= typeof stats !== 'undefined' ? stats.facturesMois : 0 %></p>
-                        <p class="stat-meta">Ce mois</p>
-                    </div>
-                </article>
-
-                <article class="stat-card">
-                    <div class="stat-icon amber" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Proformas en attente</p>
-                        <p class="stat-value"><%= typeof stats !== 'undefined' ? stats.proformas : 0 %></p>
-                        <p class="stat-meta">À traiter</p>
-                    </div>
-                </article>
-
-                <article class="stat-card">
-                    <div class="stat-icon red" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
-                        </svg>
-                    </div>
-                    <div class="stat-content">
-                        <p class="stat-label">Dépenses du mois</p>
-                        <p class="stat-value"><%= typeof stats !== 'undefined' ? stats.depenses : 0 %> Ar</p>
-                        <p class="stat-meta">Total cumulé</p>
-                    </div>
-                </article>
-            </div>
-
-            <!-- Dashboard Grid -->
-            <div class="dashboard-grid">
-                <!-- Recent Activity -->
+            <!-- Charts Row -->
+            <div style="display:grid;grid-template-columns:3fr 2fr;gap:1.5rem;margin-bottom:2rem;">
                 <div class="card">
-                    <div class="card-header">
-                        <h2>
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-                            </svg>
+                    <div class="card-header" style="padding:1rem 1.5rem;border-bottom:1px solid var(--border-color);">
+                        <h2 style="font-size:.9375rem;font-weight:600;">Chiffre d'affaires — 7 derniers jours</h2>
+                    </div>
+                    <div class="card-body" style="padding:1.25rem;height:280px;">
+                        <canvas id="chartCA7j"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header" style="padding:1rem 1.5rem;border-bottom:1px solid var(--border-color);">
+                        <h2 style="font-size:.9375rem;font-weight:600;">Dépenses du mois</h2>
+                    </div>
+                    <div class="card-body" style="padding:1.25rem;height:280px;display:flex;align-items:center;justify-content:center;">
+                        <% if (graphDepenses.values.length > 0) { %>
+                            <canvas id="chartDepenses"></canvas>
+                        <% } else { %>
+                            <p style="color:var(--text-muted);text-align:center;">Aucune dépense ce mois.</p>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Row: Impayées + Alertes Stock + Activité -->
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5rem;">
+                <!-- Factures impayées -->
+                <div class="card">
+                    <div class="card-header" style="padding:1rem 1.25rem;border-bottom:1px solid var(--border-color);">
+                        <h2 style="font-size:.875rem;font-weight:600;color:var(--danger);display:flex;align-items:center;gap:.5rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            Factures impayées
+                        </h2>
+                    </div>
+                    <div style="padding:0;">
+                        <% if (impayees.length > 0) { %>
+                        <% impayees.forEach(f => { %>
+                        <a href="/documents/<%= f.id_document %>" style="display:flex;justify-content:space-between;align-items:center;padding:.75rem 1.25rem;border-bottom:1px solid var(--border-color);text-decoration:none;color:inherit;transition:background .15s;" onmouseover="this.style.background='rgba(79,70,229,0.03)'" onmouseout="this.style.background='transparent'">
+                            <div>
+                                <span style="font-weight:600;font-size:.8125rem;color:var(--accent);font-family:monospace;"><%= f.numero %></span>
+                                <br><small style="color:var(--text-muted);"><%= f.client.nom %></small>
+                            </div>
+                            <span style="font-weight:700;color:var(--danger);font-size:.875rem;white-space:nowrap;"><%= f.soldeDu.toLocaleString('fr-FR',{minimumFractionDigits:0}) %> Ar</span>
+                        </a>
+                        <% }) %>
+                        <% } else { %>
+                        <div style="padding:2rem;text-align:center;color:var(--success);font-size:.875rem;">✅ Tout est payé !</div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Alertes stock -->
+                <div class="card">
+                    <div class="card-header" style="padding:1rem 1.25rem;border-bottom:1px solid var(--border-color);">
+                        <h2 style="font-size:.875rem;font-weight:600;color:var(--warning);display:flex;align-items:center;gap:.5rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            Stock bas
+                        </h2>
+                    </div>
+                    <div style="padding:0;">
+                        <% if (alertesStock.length > 0) { %>
+                        <% alertesStock.forEach(s => { %>
+                        <div style="display:flex;justify-content:space-between;align-items:center;padding:.75rem 1.25rem;border-bottom:1px solid var(--border-color);">
+                            <div>
+                                <span style="font-weight:500;font-size:.8125rem;"><%= s.article.nom %></span>
+                                <br><small style="color:var(--text-muted);font-family:monospace;"><%= s.article.code %></small>
+                            </div>
+                            <div style="text-align:right;">
+                                <span style="font-weight:700;color:var(--danger);font-size:.875rem;"><%= parseFloat(s.quantite_actuelle) %></span>
+                                <span style="color:var(--text-muted);font-size:.75rem;">/ <%= parseFloat(s.seuil_alerte) %> <%= s.article.unite_mesure %></span>
+                            </div>
+                        </div>
+                        <% }) %>
+                        <% } else { %>
+                        <div style="padding:2rem;text-align:center;color:var(--success);font-size:.875rem;">👍 Niveaux OK</div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Activité récente -->
+                <div class="card">
+                    <div class="card-header" style="padding:1rem 1.25rem;border-bottom:1px solid var(--border-color);">
+                        <h2 style="font-size:.875rem;font-weight:600;display:flex;align-items:center;gap:.5rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                             Activité récente
                         </h2>
                     </div>
-                    <div class="card-body">
-                        <div class="empty-state">
-                            <div class="empty-state-icon" aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>
-                                </svg>
+                    <div style="padding:0;">
+                        <% if (activiteRecente.length > 0) { %>
+                        <% activiteRecente.forEach(a => { %>
+                        <div style="display:flex;align-items:center;gap:.75rem;padding:.625rem 1.25rem;border-bottom:1px solid var(--border-color);">
+                            <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:<%= a.type === 'facture' ? 'var(--accent)' : 'var(--danger)' %>;"></div>
+                            <div style="flex:1;min-width:0;">
+                                <p style="margin:0;font-size:.8125rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><%= a.label %></p>
+                                <small style="color:var(--text-muted);"><%= a.detail %></small>
                             </div>
-                            <h3>Aucune activité</h3>
-                            <p>Les transactions récentes s'afficheront ici</p>
+                            <span style="font-weight:600;font-size:.8125rem;white-space:nowrap;color:<%= a.type === 'facture' ? '#10b981' : 'var(--danger)' %>;">
+                                <%= a.type === 'facture' ? '+' : '-' %><%= a.montant.toLocaleString('fr-FR',{minimumFractionDigits:0}) %>
+                            </span>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Quick Actions -->
-                <div class="card">
-                    <div class="card-header">
-                        <h2>
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                            </svg>
-                            Actions rapides
-                        </h2>
-                    </div>
-                    <div class="card-body">
-                        <div class="quick-actions">
-                            <button class="quick-action-btn" type="button">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-                                </svg>
-                                Nouvelle vente
-                            </button>
-                            <button class="quick-action-btn" type="button">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
-                                </svg>
-                                Créer proforma
-                            </button>
-                            <button class="quick-action-btn" type="button">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                                </svg>
-                                Ajouter dépense
-                            </button>
-                            <button class="quick-action-btn" type="button">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
-                                </svg>
-                                Nouveau client
-                            </button>
-                        </div>
+                        <% }) %>
+                        <% } else { %>
+                        <div style="padding:2rem;text-align:center;color:var(--text-muted);font-size:.875rem;">Aucune activité récente.</div>
+                        <% } %>
                     </div>
                 </div>
             </div>
         </section>
     </main>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const ca7j = <%- JSON.stringify(graphCA7j) %>;
+    const depData = <%- JSON.stringify(graphDepenses) %>;
+    const chartFont = { family: "'Inter', sans-serif" };
+
+    // Bar chart - CA 7 jours
+    if (document.getElementById('chartCA7j')) {
+        new Chart(document.getElementById('chartCA7j'), {
+            type: 'bar',
+            data: {
+                labels: ca7j.labels,
+                datasets: [{
+                    label: 'CA (Ar)',
+                    data: ca7j.values,
+                    backgroundColor: ca7j.values.map((v,i) => i === ca7j.values.length-1 ? 'rgba(79,70,229,0.85)' : 'rgba(79,70,229,0.35)'),
+                    borderRadius: 6, borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(17,24,39,0.9)', padding: 10, cornerRadius: 8, titleFont: chartFont, bodyFont: chartFont } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { size: 11, ...chartFont }, callback: v => v >= 1000 ? (v/1000)+'k' : v } },
+                    x: { grid: { display: false }, ticks: { font: { size: 11, ...chartFont } } }
+                }
+            }
+        });
+    }
+
+    // Doughnut chart - Dépenses
+    if (document.getElementById('chartDepenses') && depData.labels.length) {
+        const colors = ['rgba(79,70,229,0.8)','rgba(16,185,129,0.8)','rgba(245,158,11,0.8)','rgba(239,68,68,0.8)','rgba(139,92,246,0.8)','rgba(14,165,233,0.8)','rgba(249,115,22,0.8)','rgba(236,72,153,0.8)'];
+        new Chart(document.getElementById('chartDepenses'), {
+            type: 'doughnut',
+            data: { labels: depData.labels, datasets: [{ data: depData.values, backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false, cutout: '60%',
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 11, ...chartFont }, usePointStyle: true, padding: 12 } },
+                    tooltip: { backgroundColor: 'rgba(17,24,39,0.9)', padding: 10, cornerRadius: 8, titleFont: chartFont, bodyFont: chartFont }
+                }
+            }
+        });
+    }
+});
+</script>
 <%- include('../partials/footer') %>
