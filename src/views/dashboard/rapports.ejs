@@ -1,0 +1,118 @@
+<%- include('../partials/head') %>
+<div class="app-layout">
+    <%- include('../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../partials/header') %>
+
+        <section class="content-body" aria-label="Rapports d'activité">
+            <header class="page-header" style="margin-bottom: 2rem;">
+                <h1 class="page-title">Rapports d'activité</h1>
+                <p class="page-subtitle">Générez et exportez vos données de ventes et dépenses.</p>
+            </header>
+
+            <%- include('../partials/messages') %>
+
+            <div class="dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));">
+                
+                <!-- Rapport des Ventes -->
+                <div class="card" style="border-top: 4px solid var(--accent);">
+                    <div class="card-header" style="padding: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                        <h2 style="font-size: 1.125rem; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: .75rem;">
+                            <div style="background: rgba(79, 70, 229, 0.1); padding: .5rem; border-radius: 8px; color: var(--accent);">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            </div>
+                            Rapport des Ventes (Factures)
+                        </h2>
+                    </div>
+                    <div class="card-body" style="padding: 1.5rem;">
+                        <form action="/dashboard/rapports/ventes" method="GET">
+                            <div class="form-group">
+                                <label style="font-size: .875rem;">Période</label>
+                                <div style="display: flex; gap: 1rem;">
+                                    <div style="flex: 1;">
+                                        <input type="date" name="date_debut" class="form-control" required title="Date de début">
+                                    </div>
+                                    <div style="display: flex; align-items: center; color: var(--text-muted);">à</div>
+                                    <div style="flex: 1;">
+                                        <input type="date" name="date_fin" class="form-control" required title="Date de fin">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: .875rem;">Statut des factures</label>
+                                <select name="statut" class="form-control">
+                                    <option value="tous">Tous les statuts</option>
+                                    <option value="valide">Validées / Impayées</option>
+                                    <option value="partiellement_payee">Partiellement Payées</option>
+                                    <option value="payee">Intégralement Payées</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-outline" style="width: 100%; border-color: rgba(16, 185, 129, 0.5); color: #10b981;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: .5rem;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="8" y="13" width="8" height="4"/></svg>
+                                Exporter sur Excel
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Rapport des Dépenses -->
+                <div class="card" style="border-top: 4px solid var(--danger);">
+                    <div class="card-header" style="padding: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                        <h2 style="font-size: 1.125rem; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: .75rem;">
+                            <div style="background: rgba(239, 68, 68, 0.1); padding: .5rem; border-radius: 8px; color: var(--danger);">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            </div>
+                            Rapport des Dépenses
+                        </h2>
+                    </div>
+                    <div class="card-body" style="padding: 1.5rem;">
+                        <form action="/dashboard/rapports/depenses" method="GET">
+                            <div class="form-group">
+                                <label style="font-size: .875rem;">Période</label>
+                                <div style="display: flex; gap: 1rem;">
+                                    <div style="flex: 1;">
+                                        <input type="date" name="date_debut" class="form-control" required title="Date de début">
+                                    </div>
+                                    <div style="display: flex; align-items: center; color: var(--text-muted);">à</div>
+                                    <div style="flex: 1;">
+                                        <input type="date" name="date_fin" class="form-control" required title="Date de fin">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: .875rem;">Catégorie</label>
+                                <select name="id_categorie" class="form-control">
+                                    <option value="toutes">Toutes les catégories</option>
+                                    <% categories.forEach(cat => { %>
+                                        <option value="<%= cat.id_categorie_depense %>"><%= cat.libelle %></option>
+                                    <% }) %>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-outline" style="width: 100%; border-color: rgba(16, 185, 129, 0.5); color: #10b981;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: .5rem;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="8" y="13" width="8" height="4"/></svg>
+                                Exporter sur Excel
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    // Auto-fill inputs with current month boundaries
+    document.addEventListener('DOMContentLoaded', () => {
+        const dateInputs = document.querySelectorAll('input[type="date"]');
+        const now = new Date();
+        const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+        const end = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
+        
+        document.querySelectorAll('input[name="date_debut"]').forEach(el => el.value = start);
+        document.querySelectorAll('input[name="date_fin"]').forEach(el => el.value = end);
+    });
+</script>
+
+<%- include('../partials/footer') %>
