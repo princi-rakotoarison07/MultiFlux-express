@@ -17,6 +17,12 @@ router.post('/create', documentController.postCreateDocument);
 router.get('/api/:id/preview-stock', documentController.apiPreviewStock);
 router.get('/api/:id/solde', documentController.apiGetSolde);
 
+// Exports
+const exportController = require('../controllers/export.controller');
+router.get('/export/excel', exportController.exportListeExcel);
+router.get('/:id/export/pdf', exportController.exportDocumentPdf);
+router.get('/:id/export/excel', exportController.exportDocumentExcel);
+
 // Actions sur document
 router.post('/:id/convertir', documentController.postConvertir);
 router.post('/:id/valider', documentController.postValider);
