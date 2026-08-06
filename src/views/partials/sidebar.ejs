@@ -15,9 +15,6 @@
                             if (typeof currentPath !== 'undefined') {
                                 if (item.url === '/dashboard') {
                                     isActive = (currentPath === '/dashboard' || currentPath === '/');
-                                } else if (item.url.includes('?')) {
-                                    // Exact match for query-string URLs (e.g., /documents?type=proforma)
-                                    isActive = currentPath === item.url;
                                 } else {
                                     isActive = currentPath.startsWith(item.url);
                                 }

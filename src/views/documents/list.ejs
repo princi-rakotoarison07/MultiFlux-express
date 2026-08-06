@@ -1,0 +1,143 @@
+<%- include('../partials/head') %>
+<div class="app-layout">
+    <%- include('../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../partials/header') %>
+
+        <section class="content-body" aria-label="<%= title %>">
+            <header class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <div>
+                    <h1 class="page-title"><%= title %></h1>
+                    <p class="page-subtitle">
+                        <% if (type_document === 'proforma') { %>Liste de tous vos devis et proformas.
+                        <% } else { %>Liste de toutes vos factures avec suivi des paiements.<% } %>
+                    </p>
+                </div>
+                <div style="display: flex; gap: .5rem;">
+                    <a href="/documents/create?type=<%= type_document %>" class="btn btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        Nouveau <%= type_document === 'proforma' ? 'Proforma' : 'Facture' %>
+                    </a>
+                </div>
+            </header>
+
+            <%- include('../partials/messages') %>
+
+            <!-- Filtres -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-body" style="padding: 1rem 1.25rem;">
+                    <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                        <input type="text" id="searchInput" class="form-control" placeholder="Rechercher par n°, client..." style="max-width: 300px;">
+                        <select id="filterStatut" class="form-control" style="max-width: 180px;">
+                            <option value="">Tous les statuts</option>
+                            <option value="brouillon">Brouillon</option>
+                            <option value="valide">Validé</option>
+                            <% if (type_document === 'facture') { %>
+                            <option value="partiellement_payee">Partiellement payée</option>
+                            <option value="payee">Payée</option>
+                            <% } %>
+                            <option value="annule">Annulé</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="data-table" style="font-size: .875rem;" id="documentsTable">
+                        <thead>
+                            <tr>
+                                <th>N° Document</th>
+                                <th>Date</th>
+                                <th>Client</th>
+                                <th>Statut</th>
+                                <th style="text-align: right;">Montant Net</th>
+                                <% if (type_document === 'facture') { %>
+                                <th style="text-align: right;">Solde Dû</th>
+                                <% } %>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% documents.forEach(doc => { %>
+                            <tr data-statut="<%= doc.statut %>" data-search="<%= doc.numero %> <%= doc.client.nom %> <%= doc.client.code || '' %>">
+                                <td>
+                                    <a href="/documents/<%= doc.id_document %>" style="color: var(--accent); font-weight: 600; text-decoration: none; font-family: monospace;">
+                                        <%= doc.numero %>
+                                    </a>
+                                </td>
+                                <td><%= new Date(doc.date_document).toLocaleDateString('fr-FR') %></td>
+                                <td><%= doc.client.nom %></td>
+                                <td>
+                                    <% 
+                                    const badgeMap = {
+                                        brouillon: 'badge-neutral',
+                                        valide: 'badge-primary',
+                                        partiellement_payee: 'badge-warning',
+                                        payee: 'badge-success',
+                                        annule: 'badge-danger'
+                                    };
+                                    const labelMap = {
+                                        brouillon: 'Brouillon',
+                                        valide: 'Validé',
+                                        partiellement_payee: 'Partiel. payée',
+                                        payee: 'Payée',
+                                        annule: 'Annulé'
+                                    };
+                                    %>
+                                    <span class="badge <%= badgeMap[doc.statut] || 'badge-neutral' %>"><%= labelMap[doc.statut] || doc.statut %></span>
+                                </td>
+                                <td style="text-align: right; font-weight: 600;">
+                                    <%= parseFloat(doc.montant_net).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar
+                                </td>
+                                <% if (type_document === 'facture') { %>
+                                <td style="text-align: right; font-weight: 600; color: <%= doc.soldeDu > 0 ? 'var(--danger)' : 'var(--success)' %>;">
+                                    <%= doc.soldeDu.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar
+                                </td>
+                                <% } %>
+                                <td>
+                                    <div class="table-actions">
+                                        <a href="/documents/<%= doc.id_document %>" class="btn btn-outline btn-sm" title="Voir détails">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% }) %>
+                            <% if (documents.length === 0) { %>
+                            <tr>
+                                <td colspan="<%= type_document === 'facture' ? 7 : 6 %>" style="text-align: center; color: var(--text-muted); padding: 2rem;">Aucun document trouvé.</td>
+                            </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const search = document.getElementById('searchInput');
+    const filterStatut = document.getElementById('filterStatut');
+    const rows = document.querySelectorAll('#documentsTable tbody tr[data-statut]');
+
+    function applyFilters() {
+        const q = search.value.toLowerCase();
+        const s = filterStatut.value;
+        rows.forEach(row => {
+            const matchSearch = !q || row.dataset.search.toLowerCase().includes(q);
+            const matchStatut = !s || row.dataset.statut === s;
+            row.style.display = (matchSearch && matchStatut) ? '' : 'none';
+        });
+    }
+    search.addEventListener('input', applyFilters);
+    filterStatut.addEventListener('change', applyFilters);
+});
+</script>
+
+<%- include('../partials/footer') %>
