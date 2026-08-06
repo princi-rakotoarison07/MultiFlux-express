@@ -1,0 +1,343 @@
+<%- include('../partials/head') %>
+<div class="app-layout">
+    <%- include('../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../partials/header') %>
+
+        <section class="content-body" aria-label="<%= title %>">
+            <header class="page-header" style="margin-bottom: 1.5rem;">
+                <a href="/documents/<%= doc.type_document === 'proforma' ? 'proformas' : 'factures' %>" style="color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; margin-bottom: .75rem; font-size: .8125rem; gap: .25rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                    </svg>
+                    Retour à la liste
+                </a>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h1 class="page-title" style="display: flex; align-items: center; gap: .75rem;">
+                            <span style="font-family: monospace;"><%= doc.numero %></span>
+                            <% 
+                            const badgeMap = {
+                                brouillon: 'badge-neutral',
+                                valide: 'badge-primary',
+                                partiellement_payee: 'badge-warning',
+                                payee: 'badge-success',
+                                annule: 'badge-danger'
+                            };
+                            const labelMap = {
+                                brouillon: 'Brouillon',
+                                valide: 'Validé',
+                                partiellement_payee: 'Partiel. payée',
+                                payee: 'Payée',
+                                annule: 'Annulé'
+                            };
+                            %>
+                            <span class="badge <%= badgeMap[doc.statut] || 'badge-neutral' %>" style="font-size: .75rem;"><%= labelMap[doc.statut] || doc.statut %></span>
+                        </h1>
+                        <% if (doc.parent_document) { %>
+                            <p style="font-size: .8125rem; color: var(--text-muted); margin-top: .25rem;">
+                                Générée depuis le proforma <a href="/documents/<%= doc.parent_document.id_document %>" style="color: var(--accent);"><%= doc.parent_document.numero %></a>
+                            </p>
+                        <% } %>
+                        <% if (doc.documents_fils && doc.documents_fils.length > 0) { %>
+                            <p style="font-size: .8125rem; color: var(--success); margin-top: .25rem;">
+                                Facture(s) générée(s) :
+                                <% doc.documents_fils.forEach(f => { %>
+                                    <a href="/documents/<%= f.id_document %>" style="color: var(--accent);"><%= f.numero %></a>
+                                <% }) %>
+                            </p>
+                        <% } %>
+                    </div>
+                    <div style="display: flex; gap: .5rem; flex-wrap: wrap;">
+                        <% if (doc.type_document === 'proforma' && doc.statut !== 'annule') { %>
+                            <form action="/documents/<%= doc.id_document %>/convertir" method="POST" style="display: inline;" onsubmit="return confirm('Convertir ce proforma en facture ?');">
+                                <button type="submit" class="btn btn-primary">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                    Convertir en Facture
+                                </button>
+                            </form>
+                        <% } %>
+                        <% if (doc.type_document === 'facture' && doc.statut === 'brouillon') { %>
+                            <button type="button" class="btn btn-primary" onclick="showStockPreview()">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                Valider la Facture
+                            </button>
+                        <% } %>
+                        <% if (['brouillon', 'valide'].includes(doc.statut)) { %>
+                            <form action="/documents/<%= doc.id_document %>/annuler" method="POST" style="display: inline;" onsubmit="return confirm('Annuler ce document ? Cette action est irréversible.');">
+                                <button type="submit" class="btn btn-outline" style="color: var(--danger); border-color: rgba(239,68,68,0.3);">Annuler</button>
+                            </form>
+                        <% } %>
+                    </div>
+                </div>
+            </header>
+
+            <%- include('../partials/messages') %>
+
+            <!-- EN-TÊTE -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-body" style="padding: 1.25rem 1.5rem;">
+                    <div class="dashboard-grid" style="grid-template-columns: repeat(4, 1fr);">
+                        <div>
+                            <p style="font-size: .75rem; color: var(--text-muted); margin-bottom: .25rem;">Client</p>
+                            <p style="font-weight: 600;"><%= doc.client.nom %></p>
+                            <% if (doc.client.telephone) { %><small style="color: var(--text-muted);"><%= doc.client.telephone %></small><% } %>
+                        </div>
+                        <div>
+                            <p style="font-size: .75rem; color: var(--text-muted); margin-bottom: .25rem;">Date Document</p>
+                            <p style="font-weight: 500;"><%= new Date(doc.date_document).toLocaleDateString('fr-FR') %></p>
+                        </div>
+                        <div>
+                            <p style="font-size: .75rem; color: var(--text-muted); margin-bottom: .25rem;">Échéance</p>
+                            <p style="font-weight: 500;"><%= doc.date_echeance ? new Date(doc.date_echeance).toLocaleDateString('fr-FR') : '—' %></p>
+                        </div>
+                        <div>
+                            <p style="font-size: .75rem; color: var(--text-muted); margin-bottom: .25rem;">Créé par</p>
+                            <p style="font-weight: 500;"><%= doc.utilisateur ? doc.utilisateur.login : '—' %></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid" style="grid-template-columns: 2fr 1fr; align-items: start;">
+                <!-- LIGNES -->
+                <div>
+                    <div class="card" style="margin-bottom: 1.5rem;">
+                        <div class="card-header" style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+                            <h2 style="font-size: 1rem; font-weight: 600;">Détail des lignes</h2>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table" style="font-size: .8125rem;">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Article</th>
+                                        <th style="text-align: right;">Qté</th>
+                                        <th style="text-align: right;">P.U.</th>
+                                        <th style="text-align: right;">Réduction</th>
+                                        <th style="text-align: right;">Montant</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% doc.lignes.forEach((l, i) => { %>
+                                    <tr>
+                                        <td><%= i + 1 %></td>
+                                        <td>
+                                            <strong><%= l.article.nom %></strong><br>
+                                            <small style="color: var(--text-muted); font-family: monospace;"><%= l.article.code %></small>
+                                        </td>
+                                        <td style="text-align: right;"><%= parseFloat(l.quantite) %></td>
+                                        <td style="text-align: right;"><%= parseFloat(l.prix_unitaire_applique).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %></td>
+                                        <td style="text-align: right; color: var(--text-muted);">
+                                            <% if (l.type_reduction_ligne === 'montant') { %>
+                                                -<%= parseFloat(l.valeur_reduction_ligne).toLocaleString('fr-FR') %> Ar
+                                            <% } else if (l.type_reduction_ligne === 'pourcentage') { %>
+                                                -<%= parseFloat(l.valeur_reduction_ligne) %>%
+                                            <% } else { %>
+                                                —
+                                            <% } %>
+                                        </td>
+                                        <td style="text-align: right; font-weight: 600;"><%= parseFloat(l.montant_ligne).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</td>
+                                    </tr>
+                                    <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- PAIEMENTS (facture uniquement) -->
+                    <% if (doc.type_document === 'facture') { %>
+                    <div class="card">
+                        <div class="card-header" style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                            <h2 style="font-size: 1rem; font-weight: 600;">Paiements</h2>
+                            <span id="soldeDuBadge" class="badge <%= soldeDu > 0 ? 'badge-danger' : 'badge-success' %>" style="font-size: .875rem;">
+                                Solde : <%= soldeDu.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar
+                            </span>
+                        </div>
+                        <div class="card-body" style="padding: 1.25rem 1.5rem;">
+                            <% if (['valide', 'partiellement_payee'].includes(doc.statut)) { %>
+                            <div style="background: rgba(59, 130, 246, 0.04); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; border: 1px solid rgba(59, 130, 246, 0.1);">
+                                <h3 style="font-size: .8125rem; margin-bottom: .75rem; color: var(--accent);">Enregistrer un paiement</h3>
+                                <form action="/documents/<%= doc.id_document %>/paiements" method="POST" style="display: flex; gap: .75rem; align-items: flex-end; flex-wrap: wrap;">
+                                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                        <label style="font-size: .75rem;">Montant (Ar) *</label>
+                                        <input type="number" step="0.01" name="montant" class="form-control" required min="0.01" max="<%= soldeDu %>" value="<%= soldeDu %>">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                        <label style="font-size: .75rem;">Mode *</label>
+                                        <select name="id_mode_paiement" class="form-control" required>
+                                            <% modesPaiement.forEach(m => { %>
+                                            <option value="<%= m.id_mode_paiement %>"><%= m.libelle %></option>
+                                            <% }) %>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                        <label style="font-size: .75rem;">Date *</label>
+                                        <% const today = new Date().toISOString().split('T')[0]; %>
+                                        <input type="date" name="date_paiement" class="form-control" required value="<%= today %>">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary" style="height: 38px;">Encaisser</button>
+                                </form>
+                            </div>
+                            <% } %>
+
+                            <% if (doc.paiements.length > 0) { %>
+                            <div class="table-responsive">
+                                <table class="data-table" style="font-size: .8125rem;">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Mode</th>
+                                            <th style="text-align: right;">Montant</th>
+                                            <th>Opérateur</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <% doc.paiements.forEach(p => { %>
+                                        <tr>
+                                            <td><%= new Date(p.date_paiement).toLocaleDateString('fr-FR') %></td>
+                                            <td><span class="badge badge-neutral"><%= p.mode_paiement.libelle %></span></td>
+                                            <td style="text-align: right; font-weight: 600; color: var(--success);">+ <%= parseFloat(p.montant).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</td>
+                                            <td><%= p.utilisateur ? p.utilisateur.login : '—' %></td>
+                                        </tr>
+                                        <% }) %>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <% } else { %>
+                            <p style="text-align: center; color: var(--text-muted); padding: 1rem;">Aucun paiement enregistré.</p>
+                            <% } %>
+                        </div>
+                    </div>
+                    <% } %>
+                </div>
+
+                <!-- COLONNE DROITE : Récapitulatif financier -->
+                <div style="position: sticky; top: 1rem;">
+                    <div class="card" style="border: 2px solid var(--accent);">
+                        <div class="card-header" style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); background: rgba(59, 130, 246, 0.04);">
+                            <h2 style="font-size: 1rem; font-weight: 600;">Montants</h2>
+                        </div>
+                        <div class="card-body" style="padding: 1.25rem 1.5rem;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: .75rem;">
+                                <span style="color: var(--text-muted); font-size: .875rem;">Montant Brut</span>
+                                <span style="font-weight: 500;"><%= parseFloat(doc.montant_brut).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: .75rem;">
+                                <span style="color: var(--text-muted); font-size: .875rem;">Total Remises</span>
+                                <span style="font-weight: 500; color: var(--danger);">- <%= parseFloat(doc.montant_remise).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</span>
+                            </div>
+                            <% if (doc.type_reduction_globale !== 'aucune') { %>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: .75rem; font-size: .8125rem;">
+                                <span style="color: var(--text-muted);">
+                                    dont remise globale :
+                                    <% if (doc.type_reduction_globale === 'pourcentage') { %>
+                                        <%= parseFloat(doc.valeur_reduction_globale) %>%
+                                    <% } else { %>
+                                        <%= parseFloat(doc.valeur_reduction_globale).toLocaleString('fr-FR') %> Ar
+                                    <% } %>
+                                </span>
+                            </div>
+                            <% } %>
+                            <div style="display: flex; justify-content: space-between; padding-top: 1rem; border-top: 2px solid var(--accent); margin-bottom: 1rem;">
+                                <span style="font-weight: 700; font-size: 1.125rem;">NET À PAYER</span>
+                                <span style="font-weight: 700; font-size: 1.25rem; color: var(--accent);"><%= parseFloat(doc.montant_net).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</span>
+                            </div>
+
+                            <% if (doc.type_document === 'facture') { %>
+                            <div style="background: var(--bg-app); padding: 1rem; border-radius: var(--radius-md); margin-top: .5rem;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: .5rem;">
+                                    <span style="font-size: .8125rem; color: var(--text-muted);">Total Payé</span>
+                                    <span style="font-weight: 600; color: var(--success);" id="totalPayeVal"><%= totalPaye.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="font-size: .8125rem; font-weight: 600;">Solde Dû</span>
+                                    <span style="font-weight: 700; font-size: 1.125rem; color: <%= soldeDu > 0 ? 'var(--danger)' : 'var(--success)' %>;" id="soldeDuVal"><%= soldeDu.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</span>
+                                </div>
+                            </div>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <% if (doc.commentaire) { %>
+                    <div class="card" style="margin-top: 1rem;">
+                        <div class="card-body" style="padding: 1rem 1.25rem;">
+                            <p style="font-size: .75rem; color: var(--text-muted); margin-bottom: .25rem;">Commentaire</p>
+                            <p style="font-size: .875rem;"><%= doc.commentaire %></p>
+                        </div>
+                    </div>
+                    <% } %>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Modal Preview Stock Impact -->
+<div id="modalStockPreview" class="modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center;">
+    <div style="background: var(--bg-app); border-radius: var(--radius-lg); width: 100%; max-width: 600px; padding: 2rem; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+        <h2 style="margin-bottom: .5rem; font-size: 1.25rem;">Prévisualisation de l'impact stock</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem; font-size: .875rem;">Cette facture va consommer les articles suivants :</p>
+        
+        <div id="stockPreviewContent" style="margin-bottom: 1.5rem;">
+            <p style="text-align: center; color: var(--text-muted);">Chargement...</p>
+        </div>
+
+        <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('modalStockPreview').style.display = 'none';">Annuler</button>
+            <form action="/documents/<%= doc.id_document %>/valider" method="POST" style="display: inline;">
+                <button type="submit" class="btn btn-primary" id="btnConfirmValidation">Confirmer la Validation</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function showStockPreview() {
+    const modal = document.getElementById('modalStockPreview');
+    const content = document.getElementById('stockPreviewContent');
+    const btnConfirm = document.getElementById('btnConfirmValidation');
+    
+    modal.style.display = 'flex';
+    content.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Chargement...</p>';
+    btnConfirm.disabled = true;
+
+    fetch('/documents/api/<%= doc.id_document %>/preview-stock')
+        .then(res => res.json())
+        .then(impacts => {
+            if (impacts.length === 0) {
+                content.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Aucun article de stock n\'est impacté par cette facture (pas de composants BOM définis).</p>';
+                btnConfirm.disabled = false;
+                return;
+            }
+
+            let hasInsufficiency = false;
+            let html = '<table class="data-table" style="font-size: .8125rem;"><thead><tr><th>Consommable</th><th style="text-align:right;">Besoin</th><th style="text-align:right;">Disponible</th><th>Statut</th></tr></thead><tbody>';
+
+            impacts.forEach(i => {
+                if (!i.suffisant) hasInsufficiency = true;
+                html += `<tr>
+                    <td>${i.article}</td>
+                    <td style="text-align:right;font-weight:600;">${i.quantite_necessaire} ${i.unite}</td>
+                    <td style="text-align:right;">${i.stock_actuel} ${i.unite}</td>
+                    <td><span class="badge ${i.suffisant ? 'badge-success' : 'badge-danger'}">${i.suffisant ? 'OK' : 'Insuffisant'}</span></td>
+                </tr>`;
+            });
+
+            html += '</tbody></table>';
+            
+            if (hasInsufficiency) {
+                html += '<p style="color: var(--danger); margin-top: 1rem; font-size: .875rem; font-weight: 600;">⚠ Stock insuffisant. La validation sera bloquée.</p>';
+            }
+
+            content.innerHTML = html;
+            btnConfirm.disabled = hasInsufficiency;
+        })
+        .catch(err => {
+            content.innerHTML = '<p style="color: var(--danger);">Erreur lors de la vérification du stock.</p>';
+        });
+}
+</script>
+
+<%- include('../partials/footer') %>

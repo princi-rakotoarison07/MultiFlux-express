@@ -1,0 +1,192 @@
+<%- include('../../partials/head') %>
+<div class="app-layout">
+    <%- include('../../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../../partials/header') %>
+
+        <section class="content-body" aria-label="Journal des Mouvements de Stock">
+            <header class="page-header" style="margin-bottom: 1.5rem;">
+                <a href="/stock/niveaux" style="color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; margin-bottom: .75rem; font-size: .8125rem; gap: .25rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                    </svg>
+                    Retour aux Niveaux de Stock
+                </a>
+                <h1 class="page-title">Journal des Mouvements</h1>
+                <p class="page-subtitle">Historique complet des entrées et sorties (lecture seule).</p>
+            </header>
+
+            <%- include('../../partials/messages') %>
+
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-body" style="padding: 1.25rem;">
+                    <form id="filterForm" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+                        <div class="form-group" style="margin-bottom: 0; flex: 2; min-width: 200px;">
+                            <label for="filter_article" style="font-size: .75rem;">Article</label>
+                            <select id="filter_article" class="form-control">
+                                <option value="">Tous les articles</option>
+                                <% articles.forEach(a => { %>
+                                    <option value="<%= a.id_article %>"><%= a.code %> - <%= a.nom %></option>
+                                <% }) %>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 150px;">
+                            <label for="filter_type" style="font-size: .75rem;">Type</label>
+                            <select id="filter_type" class="form-control">
+                                <option value="">Tous</option>
+                                <option value="entree">Entrée</option>
+                                <option value="sortie">Sortie</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-outline" id="btnFilter" style="height: 38px;">Filtrer</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="data-table" style="font-size: .875rem;">
+                        <thead>
+                            <tr>
+                                <th>Date & Heure</th>
+                                <th>Article</th>
+                                <th>Type</th>
+                                <th>Motif</th>
+                                <th style="text-align: right;">Quantité</th>
+                                <th>Opérateur</th>
+                                <th>Commentaire</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mouvementsTbody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 2rem;">Chargement des données...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination simple -->
+                <div style="padding: 1rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color);">
+                    <div id="pageInfo" style="font-size: .8125rem; color: var(--text-muted);"></div>
+                    <div style="display: flex; gap: .5rem;">
+                        <button id="btnPrev" class="btn btn-outline btn-sm" disabled>Précédent</button>
+                        <button id="btnNext" class="btn btn-outline btn-sm" disabled>Suivant</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        let currentPage = 1;
+
+        const tbody = document.getElementById('mouvementsTbody');
+        const btnFilter = document.getElementById('btnFilter');
+        const filterArticle = document.getElementById('filter_article');
+        const filterType = document.getElementById('filter_type');
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+        const pageInfo = document.getElementById('pageInfo');
+
+        function fetchMouvements(page = 1) {
+            currentPage = page;
+            const articleId = filterArticle.value;
+            const typeId = filterType.value;
+
+            let url = `/stock/api/mouvements?page=${page}`;
+            if (articleId) url += `&id_article=${articleId}`;
+            if (typeId) url += `&type_mouvement=${typeId}`;
+
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;">Chargement...</td></tr>';
+
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    renderTable(data.mouvements);
+                    updatePagination(data.pagination);
+                })
+                .catch(err => {
+                    console.error(err);
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:red;padding:2rem;">Erreur de chargement des données.</td></tr>';
+                });
+        }
+
+        function formatDateTime(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleDateString('fr-FR') + ' ' + date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatMotif(motif) {
+            const map = {
+                'vente': 'Vente',
+                'achat_approvisionnement': 'Approvisionnement',
+                'ajustement_inventaire': 'Inventaire manuel',
+                'perte_casse': 'Perte / Casse',
+                'retour_client': 'Retour Client',
+                'retour_fournisseur': 'Retour Fournisseur'
+            };
+            return map[motif] || motif;
+        }
+
+        function renderTable(mouvements) {
+            tbody.innerHTML = '';
+            if (mouvements.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:2rem;">Aucun mouvement trouvé.</td></tr>';
+                return;
+            }
+
+            mouvements.forEach(m => {
+                const tr = document.createElement('tr');
+                const isEntree = m.type_mouvement === 'entree';
+                
+                tr.innerHTML = `
+                    <td>${formatDateTime(m.date_mouvement)}</td>
+                    <td><span style="font-family: monospace; font-size: .8125rem;">${m.article.code}</span><br>${m.article.nom}</td>
+                    <td>
+                        <span class="badge ${isEntree ? 'badge-success' : 'badge-danger'}">
+                            ${isEntree ? 'Entrée' : 'Sortie'}
+                        </span>
+                    </td>
+                    <td>${formatMotif(m.motif)}</td>
+                    <td style="text-align: right; font-weight: 600; color: ${isEntree ? 'var(--success)' : 'var(--danger)'};">
+                        ${isEntree ? '+' : '-'}${parseFloat(m.quantite)} ${m.article.unite_mesure}
+                    </td>
+                    <td>${m.utilisateur ? m.utilisateur.login : 'Système'}</td>
+                    <td style="color: var(--text-muted); font-size: .8125rem;">${m.commentaire || ''}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updatePagination(pagination) {
+            const { page, pages, total } = pagination;
+            
+            pageInfo.textContent = `Page ${page} sur ${pages || 1} (${total} éléments)`;
+            
+            btnPrev.disabled = (page <= 1);
+            btnNext.disabled = (page >= pages);
+        }
+
+        btnPrev.addEventListener('click', () => {
+            if (currentPage > 1) fetchMouvements(currentPage - 1);
+        });
+
+        btnNext.addEventListener('click', () => {
+            fetchMouvements(currentPage + 1);
+        });
+
+        btnFilter.addEventListener('click', () => {
+            fetchMouvements(1);
+        });
+        
+        filterArticle.addEventListener('change', () => fetchMouvements(1));
+        filterType.addEventListener('change', () => fetchMouvements(1));
+
+        // Initial load
+        fetchMouvements(1);
+    });
+</script>
+
+<%- include('../../partials/footer') %>

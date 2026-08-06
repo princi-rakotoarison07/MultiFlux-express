@@ -1,0 +1,380 @@
+<%- include('../partials/head') %>
+<div class="app-layout">
+    <%- include('../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../partials/header') %>
+
+        <section class="content-body" aria-label="<%= title %>">
+            <header class="page-header" style="margin-bottom: 1.5rem;">
+                <a href="/documents/<%= type_document === 'proforma' ? 'proformas' : 'factures' %>" style="color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; margin-bottom: .75rem; font-size: .8125rem; gap: .25rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                    </svg>
+                    Retour à la liste
+                </a>
+                <h1 class="page-title"><%= title %></h1>
+            </header>
+
+            <%- include('../partials/messages') %>
+
+            <form action="/documents/create" method="POST" id="documentForm">
+                <input type="hidden" name="type_document" value="<%= type_document %>">
+
+                <div class="dashboard-grid" style="grid-template-columns: 2fr 1fr; align-items: start;">
+                    <!-- COLONNE GAUCHE -->
+                    <div>
+                        <!-- En-tête du document -->
+                        <div class="card" style="margin-bottom: 1.5rem;">
+                            <div class="card-header" style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color);">
+                                <h2 style="font-size: 1rem; font-weight: 600;">En-tête du document</h2>
+                            </div>
+                            <div class="card-body" style="padding: 1.25rem 1.5rem;">
+                                <div class="dashboard-grid">
+                                    <div class="form-group">
+                                        <label for="id_client">Client *</label>
+                                        <div style="display: flex; gap: .5rem;">
+                                            <select id="id_client" name="id_client" class="form-control" required>
+                                                <option value="">— Sélectionner un client —</option>
+                                                <% clients.forEach(c => { %>
+                                                <option value="<%= c.id_client %>"><%= c.nom %> <% if (c.code) { %>(<%= c.code %>)<% } %></option>
+                                                <% }) %>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="date_document">Date du document *</label>
+                                        <% const today = new Date().toISOString().split('T')[0]; %>
+                                        <input type="date" id="date_document" name="date_document" class="form-control" required value="<%= today %>">
+                                    </div>
+                                </div>
+                                <div class="dashboard-grid">
+                                    <div class="form-group">
+                                        <label for="date_echeance">Date d'échéance</label>
+                                        <input type="date" id="date_echeance" name="date_echeance" class="form-control">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="commentaire">Commentaire</label>
+                                        <input type="text" id="commentaire" name="commentaire" class="form-control" placeholder="Note interne...">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lignes du document -->
+                        <div class="card" style="margin-bottom: 1.5rem;">
+                            <div class="card-header" style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                                <h2 style="font-size: 1rem; font-weight: 600;">Lignes du document</h2>
+                            </div>
+                            <div class="card-body" style="padding: 1.25rem 1.5rem;">
+                                <!-- Ajout de ligne -->
+                                <div style="display: flex; gap: .5rem; margin-bottom: 1.5rem; align-items: flex-end; flex-wrap: wrap;">
+                                    <div class="form-group" style="margin-bottom: 0; flex: 3; min-width: 200px;">
+                                        <label for="add_article" style="font-size: .75rem;">Article</label>
+                                        <select id="add_article" class="form-control">
+                                            <option value="">— Choisir un article —</option>
+                                            <% articles.forEach(a => { %>
+                                            <option value="<%= a.id_article %>"
+                                                data-nom="<%= a.nom %>"
+                                                data-code="<%= a.code %>"
+                                                data-unite="<%= a.unite_mesure %>"
+                                                data-prix="<%= (a.tarifs && a.tarifs.length > 0) ? a.tarifs[0].prix_unitaire : '0' %>"
+                                                data-tarif-id="<%= (a.tarifs && a.tarifs.length > 0) ? a.tarifs[0].id_tarif : '' %>"
+                                            ><%= a.code %> — <%= a.nom %></option>
+                                            <% }) %>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 80px;">
+                                        <label for="add_qte" style="font-size: .75rem;">Qté</label>
+                                        <input type="number" step="0.001" id="add_qte" class="form-control" value="1" min="0.001">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 100px;">
+                                        <label for="add_prix" style="font-size: .75rem;">Prix Unit.</label>
+                                        <input type="number" step="0.01" id="add_prix" class="form-control" value="0">
+                                    </div>
+                                    <button type="button" id="btnAddLigne" class="btn btn-outline" style="height: 38px;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                                        </svg>
+                                        Ajouter
+                                    </button>
+                                </div>
+
+                                <!-- Table des lignes -->
+                                <div class="table-responsive">
+                                    <table class="data-table" style="font-size: .8125rem;" id="lignesTable">
+                                        <thead>
+                                            <tr>
+                                                <th>#</th>
+                                                <th>Article</th>
+                                                <th style="text-align: right;">Qté</th>
+                                                <th style="text-align: right;">P.U.</th>
+                                                <th>Réduction</th>
+                                                <th style="text-align: right;">Montant</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="lignesTbody">
+                                            <tr id="emptyRow">
+                                                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Aucune ligne ajoutée. Utilisez le formulaire ci-dessus.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Réduction globale -->
+                        <div class="card">
+                            <div class="card-body" style="padding: 1.25rem 1.5rem;">
+                                <h3 style="font-size: .875rem; font-weight: 600; margin-bottom: 1rem;">Réduction globale</h3>
+                                <div style="display: flex; gap: 1rem; align-items: flex-end;">
+                                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                        <label for="type_reduction_globale" style="font-size: .75rem;">Type</label>
+                                        <select id="type_reduction_globale" name="type_reduction_globale" class="form-control">
+                                            <option value="aucune">Aucune</option>
+                                            <option value="montant">Montant fixe (Ar)</option>
+                                            <option value="pourcentage">Pourcentage (%)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                        <label for="valeur_reduction_globale" style="font-size: .75rem;">Valeur</label>
+                                        <input type="number" step="0.01" id="valeur_reduction_globale" name="valeur_reduction_globale" class="form-control" value="0">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLONNE DROITE : Récapitulatif fixe -->
+                    <div style="position: sticky; top: 1rem;">
+                        <div class="card" style="border: 2px solid var(--accent);">
+                            <div class="card-header" style="padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-color); background: rgba(59, 130, 246, 0.04);">
+                                <h2 style="font-size: 1rem; font-weight: 600;">Récapitulatif</h2>
+                            </div>
+                            <div class="card-body" style="padding: 1.25rem 1.5rem;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: .75rem;">
+                                    <span style="color: var(--text-muted); font-size: .875rem;">Montant Brut</span>
+                                    <span id="recap_brut" style="font-weight: 600;">0.00 Ar</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: .75rem;">
+                                    <span style="color: var(--text-muted); font-size: .875rem;">Remise Lignes</span>
+                                    <span id="recap_remise_lignes" style="font-weight: 500; color: var(--danger);">- 0.00 Ar</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 1px dashed var(--border-color);">
+                                    <span style="color: var(--text-muted); font-size: .875rem;">Sous-total</span>
+                                    <span id="recap_subtotal" style="font-weight: 500;">0.00 Ar</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                                    <span style="color: var(--text-muted); font-size: .875rem;">Remise Globale</span>
+                                    <span id="recap_remise_globale" style="font-weight: 500; color: var(--danger);">- 0.00 Ar</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; padding-top: 1rem; border-top: 2px solid var(--accent);">
+                                    <span style="font-weight: 700; font-size: 1.125rem;">NET À PAYER</span>
+                                    <span id="recap_net" style="font-weight: 700; font-size: 1.25rem; color: var(--accent);">0.00 Ar</span>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1.5rem; padding: .75rem;" id="btnSubmit" disabled>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: .5rem;">
+                                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+                                    </svg>
+                                    Enregistrer le <%= type_document === 'proforma' ? 'Proforma' : 'Facture' %>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    let lignes = [];
+    let ligneIndex = 0;
+
+    const tbody = document.getElementById('lignesTbody');
+    const emptyRow = document.getElementById('emptyRow');
+    const selectArticle = document.getElementById('add_article');
+    const inputQte = document.getElementById('add_qte');
+    const inputPrix = document.getElementById('add_prix');
+    const btnAdd = document.getElementById('btnAddLigne');
+    const btnSubmit = document.getElementById('btnSubmit');
+    const typeRedGlobale = document.getElementById('type_reduction_globale');
+    const valRedGlobale = document.getElementById('valeur_reduction_globale');
+
+    // Auto-fill prix when article selected
+    selectArticle.addEventListener('change', () => {
+        const opt = selectArticle.options[selectArticle.selectedIndex];
+        if (opt.value) {
+            inputPrix.value = opt.dataset.prix || 0;
+            inputQte.value = 1;
+            inputQte.focus();
+        }
+    });
+
+    btnAdd.addEventListener('click', addLigne);
+
+    function addLigne() {
+        const opt = selectArticle.options[selectArticle.selectedIndex];
+        if (!opt.value) return;
+
+        const qte = parseFloat(inputQte.value);
+        const prix = parseFloat(inputPrix.value);
+        if (!qte || qte <= 0 || prix < 0) return;
+
+        const ligne = {
+            index: ligneIndex++,
+            id_article: opt.value,
+            nom: opt.dataset.nom,
+            code: opt.dataset.code,
+            unite: opt.dataset.unite,
+            id_tarif: opt.dataset.tarifId || '',
+            quantite: qte,
+            prix_unitaire_applique: prix,
+            type_reduction_ligne: 'aucune',
+            valeur_reduction_ligne: 0
+        };
+
+        lignes.push(ligne);
+        renderLignes();
+        selectArticle.value = '';
+        inputQte.value = 1;
+        inputPrix.value = 0;
+    }
+
+    function renderLignes() {
+        tbody.innerHTML = '';
+
+        if (lignes.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Aucune ligne ajoutée.</td></tr>';
+            btnSubmit.disabled = true;
+            recalculate();
+            return;
+        }
+
+        btnSubmit.disabled = false;
+        emptyRow.style.display = 'none';
+
+        lignes.forEach((l, i) => {
+            const brut = l.quantite * l.prix_unitaire_applique;
+            let remise = 0;
+            if (l.type_reduction_ligne === 'montant') remise = l.valeur_reduction_ligne;
+            if (l.type_reduction_ligne === 'pourcentage') remise = brut * (l.valeur_reduction_ligne / 100);
+            const montant = Math.max(0, brut - remise);
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${i + 1}</td>
+                <td>
+                    <strong>${l.nom}</strong><br>
+                    <small style="color: var(--text-muted); font-family: monospace;">${l.code}</small>
+                    <input type="hidden" name="lignes[${i}][id_article]" value="${l.id_article}">
+                    <input type="hidden" name="lignes[${i}][id_tarif]" value="${l.id_tarif}">
+                    <input type="hidden" name="lignes[${i}][quantite]" value="${l.quantite}">
+                    <input type="hidden" name="lignes[${i}][prix_unitaire_applique]" value="${l.prix_unitaire_applique}">
+                    <input type="hidden" name="lignes[${i}][type_reduction_ligne]" value="${l.type_reduction_ligne}">
+                    <input type="hidden" name="lignes[${i}][valeur_reduction_ligne]" value="${l.valeur_reduction_ligne}">
+                </td>
+                <td style="text-align: right;">
+                    <input type="number" step="0.001" value="${l.quantite}" min="0.001" class="form-control" style="width: 70px; display: inline-block; font-size: .8125rem; padding: .25rem .5rem; text-align: right;" data-field="quantite" data-index="${l.index}">
+                    <small style="color: var(--text-muted);">${l.unite}</small>
+                </td>
+                <td style="text-align: right;">
+                    <input type="number" step="0.01" value="${l.prix_unitaire_applique}" min="0" class="form-control" style="width: 90px; display: inline-block; font-size: .8125rem; padding: .25rem .5rem; text-align: right;" data-field="prix_unitaire_applique" data-index="${l.index}">
+                </td>
+                <td>
+                    <div style="display: flex; gap: .25rem; align-items: center;">
+                        <select class="form-control" style="width: 85px; font-size: .75rem; padding: .2rem .3rem;" data-field="type_reduction_ligne" data-index="${l.index}">
+                            <option value="aucune" ${l.type_reduction_ligne === 'aucune' ? 'selected' : ''}>Aucune</option>
+                            <option value="montant" ${l.type_reduction_ligne === 'montant' ? 'selected' : ''}>Ar</option>
+                            <option value="pourcentage" ${l.type_reduction_ligne === 'pourcentage' ? 'selected' : ''}>%</option>
+                        </select>
+                        <input type="number" step="0.01" value="${l.valeur_reduction_ligne}" class="form-control" style="width: 65px; font-size: .75rem; padding: .2rem .3rem; text-align: right;" data-field="valeur_reduction_ligne" data-index="${l.index}">
+                    </div>
+                </td>
+                <td style="text-align: right; font-weight: 600;">${montant.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} Ar</td>
+                <td>
+                    <button type="button" class="btn btn-outline btn-sm" data-remove="${l.index}" title="Retirer cette ligne" style="color: var(--danger); border-color: rgba(239, 68, 68, 0.2);">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Bind events
+        tbody.querySelectorAll('[data-field]').forEach(el => {
+            el.addEventListener('input', (e) => {
+                const idx = parseInt(e.target.dataset.index);
+                const field = e.target.dataset.field;
+                const ligne = lignes.find(l => l.index === idx);
+                if (!ligne) return;
+
+                if (field === 'type_reduction_ligne') {
+                    ligne[field] = e.target.value;
+                } else {
+                    ligne[field] = parseFloat(e.target.value) || 0;
+                }
+
+                // Update hidden fields
+                const row = e.target.closest('tr');
+                const hidden = row.querySelector(`input[name$="[${field}]"]`);
+                if (hidden) hidden.value = ligne[field];
+
+                renderLignes(); // Re-render to recalculate montant
+            });
+        });
+
+        tbody.querySelectorAll('[data-remove]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = parseInt(btn.dataset.remove);
+                lignes = lignes.filter(l => l.index !== idx);
+                renderLignes();
+            });
+        });
+
+        recalculate();
+    }
+
+    function recalculate() {
+        let montant_brut = 0;
+        let total_remise_lignes = 0;
+
+        lignes.forEach(l => {
+            const brut = l.quantite * l.prix_unitaire_applique;
+            let remise = 0;
+            if (l.type_reduction_ligne === 'montant') remise = l.valeur_reduction_ligne;
+            if (l.type_reduction_ligne === 'pourcentage') remise = brut * (l.valeur_reduction_ligne / 100);
+            montant_brut += brut;
+            total_remise_lignes += remise;
+        });
+
+        const subtotal = montant_brut - total_remise_lignes;
+        
+        const typeRG = typeRedGlobale.value;
+        const valRG = parseFloat(valRedGlobale.value) || 0;
+        let remise_globale = 0;
+        if (typeRG === 'montant') remise_globale = valRG;
+        if (typeRG === 'pourcentage') remise_globale = subtotal * (valRG / 100);
+
+        const montant_net = Math.max(0, subtotal - remise_globale);
+
+        const fmt = (v) => v.toLocaleString('fr-FR', { minimumFractionDigits: 2 });
+
+        document.getElementById('recap_brut').textContent = fmt(montant_brut) + ' Ar';
+        document.getElementById('recap_remise_lignes').textContent = '- ' + fmt(total_remise_lignes) + ' Ar';
+        document.getElementById('recap_subtotal').textContent = fmt(subtotal) + ' Ar';
+        document.getElementById('recap_remise_globale').textContent = '- ' + fmt(remise_globale) + ' Ar';
+        document.getElementById('recap_net').textContent = fmt(montant_net) + ' Ar';
+    }
+
+    typeRedGlobale.addEventListener('change', recalculate);
+    valRedGlobale.addEventListener('input', recalculate);
+
+    recalculate();
+});
+</script>
+
+<%- include('../partials/footer') %>

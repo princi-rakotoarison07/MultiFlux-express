@@ -1,0 +1,1 @@
+const { PrismaClient } = require('@prisma/client'); const prisma = new PrismaClient(); prisma.mouvementStock.findMany({ include: { article: { select: { code: true, nom: true, unite_mesure: true } }, utilisateur: { select: { identifiant: true } } }, orderBy: { date_mouvement: 'desc' }, skip: 0, take: 50 }).then(console.log).catch(console.error).finally(() => prisma.$disconnect());

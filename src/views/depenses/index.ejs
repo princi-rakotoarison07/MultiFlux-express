@@ -1,0 +1,218 @@
+<%- include('../partials/head') %>
+<div class="app-layout">
+    <%- include('../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../partials/header') %>
+
+        <section class="content-body" aria-label="Gestion des Dépenses">
+            <header class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <div>
+                    <h1 class="page-title">Gestion des Dépenses</h1>
+                    <p class="page-subtitle">Suivi de vos achats et charges opérationnelles.</p>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-primary" onclick="document.getElementById('modalDepense').style.display='flex'">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        Nouvelle Dépense
+                    </button>
+                </div>
+            </header>
+
+            <%- include('../partials/messages') %>
+
+            <!-- Filtres -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-body" style="padding: 1.25rem;">
+                    <form action="/depenses" method="GET" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="mois" style="font-size: .75rem;">Mois</label>
+                            <select name="mois" id="mois" class="form-control">
+                                <% 
+                                const moisNoms = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+                                for(let i=1; i<=12; i++) { %>
+                                    <option value="<%= i %>" <%= filterMois === i ? 'selected' : '' %>><%= moisNoms[i-1] %></option>
+                                <% } %>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="annee" style="font-size: .75rem;">Année</label>
+                            <input type="number" name="annee" id="annee" class="form-control" value="<%= filterAnnee %>" style="width: 100px;">
+                        </div>
+                        <button type="submit" class="btn btn-outline" style="height: 38px;">Afficher</button>
+
+                        <div style="margin-left: auto; text-align: right;">
+                            <p style="font-size: .75rem; color: var(--text-muted); margin-bottom: .25rem;">Total sur la période</p>
+                            <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--danger);"><%= totalDepenses.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</h2>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="data-table" style="font-size: .875rem;">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Catégorie</th>
+                                <th>Article (Si achat)</th>
+                                <th>Description</th>
+                                <th style="text-align: right;">Montant</th>
+                                <% if (user.role && user.role.code === 'ADMIN') { %>
+                                <th style="text-align: right;">Actions</th>
+                                <% } %>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% depenses.forEach(dep => { %>
+                            <tr>
+                                <td><%= new Date(dep.date_depense).toLocaleDateString('fr-FR') %></td>
+                                <td><span class="badge badge-neutral"><%= dep.categorie.libelle %></span></td>
+                                <td>
+                                    <% if (dep.article) { %>
+                                        <%= dep.article.nom %> <br>
+                                        <small style="color: var(--text-muted);"><%= parseFloat(dep.quantite) %> x <%= parseFloat(dep.prix_unitaire).toLocaleString() %> Ar</small>
+                                    <% } else { %>
+                                        <span style="color: var(--text-muted);">—</span>
+                                    <% } %>
+                                </td>
+                                <td><%= dep.description || '—' %></td>
+                                <td style="text-align: right; font-weight: 600; color: var(--danger);"><%= parseFloat(dep.montant).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</td>
+                                
+                                <% if (user.role && user.role.code === 'ADMIN') { %>
+                                <td>
+                                    <div class="table-actions">
+                                        <form action="/depenses/delete/<%= dep.id_depense %>" method="POST" onsubmit="return confirm('Supprimer cette dépense ? Attention, si c\'est un achat, le stock associé sera déduit.');" style="display:inline;">
+                                            <button type="submit" class="btn btn-outline btn-sm" title="Supprimer (Admin)" style="color: var(--danger); border-color: rgba(239, 68, 68, 0.2);">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                                </svg>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                                <% } %>
+                            </tr>
+                            <% }) %>
+                            <% if (depenses.length === 0) { %>
+                            <tr>
+                                <td colspan="<%= (user.role && user.role.code === 'ADMIN') ? 6 : 5 %>" style="text-align: center; color: var(--text-muted); padding: 2rem;">Aucune dépense sur cette période.</td>
+                            </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Modal Nouvelle Dépense -->
+<div id="modalDepense" class="modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center;">
+    <div style="background: var(--bg-app); border-radius: var(--radius-lg); width: 100%; max-width: 600px; padding: 2rem; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+        <h2 style="margin-bottom: 1.5rem; font-size: 1.25rem;">Enregistrer une dépense</h2>
+        
+        <form action="/depenses/create" method="POST">
+            
+            <div class="dashboard-grid">
+                <div class="form-group">
+                    <label for="date_depense">Date *</label>
+                    <% const today = new Date().toISOString().split('T')[0]; %>
+                    <input type="date" id="date_depense" name="date_depense" class="form-control" required value="<%= today %>">
+                </div>
+                <div class="form-group">
+                    <label for="id_categorie_depense">Catégorie de Dépense *</label>
+                    <select id="id_categorie_depense" name="id_categorie_depense" class="form-control" required>
+                        <option value="">— Sélectionner —</option>
+                        <% categories.forEach(cat => { %>
+                            <option value="<%= cat.id_categorie_depense %>" data-necessite="<%= cat.necessite_article ? '1' : '0' %>">
+                                <%= cat.libelle %>
+                            </option>
+                        <% }) %>
+                    </select>
+                </div>
+            </div>
+
+            <div id="articleFields" style="display: none; background: rgba(59, 130, 246, 0.05); padding: 1rem; border-radius: var(--radius-md); border: 1px solid rgba(59, 130, 246, 0.2); margin-bottom: 1.25rem;">
+                <h3 style="font-size: .8125rem; margin-bottom: .75rem; color: var(--accent);">Détails de l'Achat (Alimente le stock)</h3>
+                <div class="form-group">
+                    <label for="id_article">Article Consommable *</label>
+                    <select id="id_article" name="id_article" class="form-control">
+                        <option value="">— Sélectionner un article —</option>
+                        <% articles.forEach(art => { %>
+                            <option value="<%= art.id_article %>"><%= art.nom %> (<%= art.unite_mesure %>)</option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="dashboard-grid">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="quantite">Quantité *</label>
+                        <input type="number" step="0.001" id="quantite" name="quantite" class="form-control calc-trigger">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="prix_unitaire">Prix Unitaire *</label>
+                        <input type="number" step="0.01" id="prix_unitaire" name="prix_unitaire" class="form-control calc-trigger">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="montant">Montant Total (Ar) *</label>
+                <input type="number" step="0.01" id="montant" name="montant" class="form-control" required style="font-size: 1.25rem; font-weight: bold; color: var(--danger);">
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description (Fournisseur, n° facture, etc.)</label>
+                <textarea id="description" name="description" class="form-control" rows="2"></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                <button type="button" class="btn btn-outline" onclick="document.getElementById('modalDepense').style.display = 'none';">Annuler</button>
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const catSelect = document.getElementById('id_categorie_depense');
+        const articleFields = document.getElementById('articleFields');
+        const reqFields = ['id_article', 'quantite', 'prix_unitaire'];
+        const calcTriggers = document.querySelectorAll('.calc-trigger');
+        const inputMontant = document.getElementById('montant');
+        const inputQte = document.getElementById('quantite');
+        const inputPu = document.getElementById('prix_unitaire');
+
+        catSelect.addEventListener('change', () => {
+            const option = catSelect.options[catSelect.selectedIndex];
+            if (option && option.dataset.necessite === '1') {
+                articleFields.style.display = 'block';
+                reqFields.forEach(id => document.getElementById(id).required = true);
+                inputMontant.readOnly = true; // Montant must be calculated
+            } else {
+                articleFields.style.display = 'none';
+                reqFields.forEach(id => {
+                    const el = document.getElementById(id);
+                    el.required = false;
+                    el.value = '';
+                });
+                inputMontant.readOnly = false;
+            }
+        });
+
+        calcTriggers.forEach(el => {
+            el.addEventListener('input', () => {
+                const q = parseFloat(inputQte.value) || 0;
+                const p = parseFloat(inputPu.value) || 0;
+                inputMontant.value = (q * p).toFixed(2);
+            });
+        });
+    });
+</script>
+
+<%- include('../partials/footer') %>

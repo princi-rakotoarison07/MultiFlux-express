@@ -1,10 +1,11 @@
 <%- include('../../partials/head') %>
-<%- include('../../partials/sidebar') %>
+<div class="app-layout">
+    <%- include('../../partials/sidebar') %>
 
-<div class="main-content">
-    <%- include('../../partials/header') %>
+    <main class="main-content" role="main">
+        <%- include('../../partials/header') %>
 
-    <div class="content-wrapper">
+        <section class="content-body" aria-label="Créer un Rôle">
         <header class="page-header" style="margin-bottom: 2rem;">
             <a href="/config/roles" style="color: #6366f1; text-decoration: none; display: inline-flex; align-items: center; margin-bottom: 1rem; font-size: 0.875rem;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.25rem;">
@@ -41,7 +42,7 @@
                 </form>
             </div>
         </div>
-    </div>
+        </section>
+    </main>
 </div>
-
 <%- include('../../partials/footer') %>

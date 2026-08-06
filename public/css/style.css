@@ -384,6 +384,20 @@ h3 { font-size: .8125rem; font-weight: 500; line-height: 1.4; color: var(--text-
   background: var(--sidebar-active);
   color: #FFFFFF;
   font-weight: 500;
+  position: relative;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.nav-item.active a::before {
+  content: '';
+  position: absolute;
+  left: -0.75rem; /* Matches the padding of the nav container */
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background-color: #60A5FA; /* Lighter blue to pop against the dark sidebar */
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
 }
 
 .nav-icon {
@@ -932,7 +946,244 @@ h3 { font-size: .8125rem; font-weight: 500; line-height: 1.4; color: var(--text-
 }
 
 /* ----------------------------------------------------------------
-   14. PRINT
+   14. FORM CONTROLS
+   ---------------------------------------------------------------- */
+.form-group {
+  margin-bottom: 1.25rem;
+}
+
+.form-group label {
+  display: block;
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: .375rem;
+}
+
+.form-control {
+  width: 100%;
+  padding: .5625rem .75rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  font-size: .875rem;
+  color: var(--text-primary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  outline: none;
+  line-height: 1.5;
+}
+
+.form-control::placeholder {
+  color: var(--text-muted);
+}
+
+.form-control:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(29,78,216,.08);
+}
+
+textarea.form-control {
+  resize: vertical;
+  min-height: 80px;
+}
+
+select.form-control {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .75rem center;
+  padding-right: 2.25rem;
+}
+
+/* Toggle Switch */
+.toggle-switch {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-switch input[type="checkbox"] {
+  display: none;
+}
+
+.toggle-track {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 22px;
+  background: #CBD5E1;
+  border-radius: 11px;
+  transition: background var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.toggle-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--transition-fast);
+}
+
+.toggle-switch input[type="checkbox"]:checked ~ .toggle-track {
+  background: var(--accent);
+}
+
+.toggle-switch input[type="checkbox"]:checked ~ .toggle-track::after {
+  transform: translateX(18px);
+}
+
+.toggle-label {
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* ----------------------------------------------------------------
+   15. DATA TABLES
+   ---------------------------------------------------------------- */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table thead th {
+  text-align: left;
+  padding: .875rem 1rem;
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--text-secondary);
+  background: var(--bg-app);
+  border-bottom: 1px solid var(--border-default);
+  white-space: nowrap;
+}
+
+.data-table tbody td {
+  padding: .875rem 1rem;
+  font-size: .8125rem;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.data-table tbody tr {
+  transition: background var(--transition-fast);
+}
+
+.data-table tbody tr:hover {
+  background: rgba(99,102,241,.02);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.table-actions {
+  display: flex;
+  gap: .5rem;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+/* ----------------------------------------------------------------
+   16. BADGES
+   ---------------------------------------------------------------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: .1875rem .5rem;
+  border-radius: var(--radius-sm);
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.badge-success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.badge-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.badge-info {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.badge-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.badge-neutral {
+  background: var(--bg-app);
+  color: var(--text-secondary);
+}
+
+.badge-primary {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+/* ----------------------------------------------------------------
+   17. BUTTON VARIANTS
+   ---------------------------------------------------------------- */
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+}
+
+.btn-outline:hover {
+  background: var(--bg-app);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn-danger {
+  background: transparent;
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+}
+
+.btn-danger:hover {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+.btn-sm {
+  padding: .3125rem .625rem;
+  font-size: .8125rem;
+}
+
+/* ----------------------------------------------------------------
+   18. PAGE SUBTITLE
+   ---------------------------------------------------------------- */
+.page-subtitle {
+  font-size: .8125rem;
+  color: var(--text-secondary);
+  margin-top: .125rem;
+}
+
+/* ----------------------------------------------------------------
+   19. PRINT
    ---------------------------------------------------------------- */
 @media print {
   .sidebar,

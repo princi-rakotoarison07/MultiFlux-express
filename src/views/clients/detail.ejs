@@ -1,0 +1,185 @@
+<%- include('../partials/head') %>
+<div class="app-layout">
+    <%- include('../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../partials/header') %>
+
+        <section class="content-body" aria-label="<%= title %>">
+            <header class="page-header" style="margin-bottom: 1.5rem;">
+                <a href="/clients" style="color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; margin-bottom: .75rem; font-size: .8125rem; gap: .25rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                    </svg>
+                    Retour aux clients
+                </a>
+
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <h1 class="page-title" style="display: flex; align-items: center; gap: .75rem;">
+                            <%= client.nom %>
+                            <% if (client.actif) { %>
+                                <span class="badge badge-success" style="font-size: .75rem;">Actif</span>
+                            <% } else { %>
+                                <span class="badge badge-danger" style="font-size: .75rem;">Inactif</span>
+                            <% } %>
+                            <% if (client.code === 'PASSAGER') { %>
+                                <span class="badge badge-neutral" style="font-size: .75rem;">Client Système</span>
+                            <% } %>
+                        </h1>
+                        <p class="page-subtitle">
+                            <% if (client.code) { %>Code : <strong><%= client.code %></strong> &bull; <% } %>
+                            <% if (client.telephone) { %><%= client.telephone %> &bull; <% } %>
+                            <% if (client.email) { %><%= client.email %><% } %>
+                        </p>
+                    </div>
+                    <a href="/clients/edit/<%= client.id_client %>" class="btn btn-outline">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                        </svg>
+                        Modifier
+                    </a>
+                </div>
+            </header>
+
+            <%- include('../partials/messages') %>
+
+            <!-- KPI Cards -->
+            <div class="dashboard-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 1.5rem;">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Facturé</div>
+                    <div class="kpi-value" style="color: var(--accent);"><%= totalFactures.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Payé</div>
+                    <div class="kpi-value" style="color: var(--success);"><%= totalPaiements.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Solde Dû</div>
+                    <div class="kpi-value" style="color: <%= soldeDu > 0 ? 'var(--danger)' : 'var(--success)' %>;">
+                        <%= soldeDu.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar
+                    </div>
+                </div>
+            </div>
+
+            <!-- Onglets -->
+            <div class="card">
+                <div style="border-bottom: 1px solid var(--border-color); display: flex; gap: 0;">
+                    <button class="tab-btn active" data-tab="tab-documents" style="padding: 1rem 1.5rem; background: none; border: none; cursor: pointer; font-weight: 500; font-size: .875rem; color: var(--text-primary); border-bottom: 2px solid var(--accent);">
+                        Documents (<%= documents.length %>)
+                    </button>
+                    <button class="tab-btn" data-tab="tab-paiements" style="padding: 1rem 1.5rem; background: none; border: none; cursor: pointer; font-weight: 500; font-size: .875rem; color: var(--text-muted); border-bottom: 2px solid transparent;">
+                        Paiements (<%= paiements.length %>)
+                    </button>
+                </div>
+
+                <!-- TAB: Documents -->
+                <div class="tab-panel active" id="tab-documents">
+                    <div class="table-responsive">
+                        <table class="data-table" style="font-size: .875rem;">
+                            <thead>
+                                <tr>
+                                    <th>N° Document</th>
+                                    <th>Type</th>
+                                    <th>Date</th>
+                                    <th>Statut</th>
+                                    <th style="text-align: right;">Montant Net</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% documents.forEach(doc => { %>
+                                <tr>
+                                    <td style="font-family: monospace; font-weight: 500;"><%= doc.numero %></td>
+                                    <td>
+                                        <% if (doc.type_document === 'proforma') { %>
+                                            <span class="badge badge-info">Proforma</span>
+                                        <% } else { %>
+                                            <span class="badge badge-primary">Facture</span>
+                                        <% } %>
+                                    </td>
+                                    <td><%= new Date(doc.date_document).toLocaleDateString('fr-FR') %></td>
+                                    <td>
+                                        <% if (doc.statut === 'brouillon') { %>
+                                            <span class="badge badge-neutral">Brouillon</span>
+                                        <% } else if (doc.statut === 'valide') { %>
+                                            <span class="badge badge-success">Validé</span>
+                                        <% } else if (doc.statut === 'annule') { %>
+                                            <span class="badge badge-danger">Annulé</span>
+                                        <% } else { %>
+                                            <span class="badge badge-warning"><%= doc.statut %></span>
+                                        <% } %>
+                                    </td>
+                                    <td style="text-align: right; font-weight: 500;"><%= parseFloat(doc.montant_net).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</td>
+                                </tr>
+                                <% }) %>
+                                <% if (documents.length === 0) { %>
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">Aucun document pour ce client.</td>
+                                </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB: Paiements -->
+                <div class="tab-panel" id="tab-paiements" style="display: none;">
+                    <div class="table-responsive">
+                        <table class="data-table" style="font-size: .875rem;">
+                            <thead>
+                                <tr>
+                                    <th>Document</th>
+                                    <th>Mode</th>
+                                    <th>Date</th>
+                                    <th style="text-align: right;">Montant</th>
+                                    <th>Commentaire</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% paiements.forEach(p => { %>
+                                <tr>
+                                    <td style="font-family: monospace;"><%= p.document.numero %></td>
+                                    <td><span class="badge badge-info"><%= p.mode_paiement.libelle %></span></td>
+                                    <td><%= new Date(p.date_paiement).toLocaleDateString('fr-FR') %></td>
+                                    <td style="text-align: right; font-weight: 500; color: var(--success);"><%= parseFloat(p.montant).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) %> Ar</td>
+                                    <td style="color: var(--text-muted); font-size: .8125rem;"><%= p.commentaire || '—' %></td>
+                                </tr>
+                                <% }) %>
+                                <% if (paiements.length === 0) { %>
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">Aucun paiement enregistré.</td>
+                                </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const tabs = document.querySelectorAll('.tab-btn');
+        const panels = document.querySelectorAll('.tab-panel');
+        
+        tabs.forEach(btn => {
+            btn.addEventListener('click', () => {
+                tabs.forEach(t => {
+                    t.classList.remove('active');
+                    t.style.color = 'var(--text-muted)';
+                    t.style.borderBottomColor = 'transparent';
+                });
+                panels.forEach(p => p.style.display = 'none');
+
+                btn.classList.add('active');
+                btn.style.color = 'var(--text-primary)';
+                btn.style.borderBottomColor = 'var(--accent)';
+                document.getElementById(btn.dataset.tab).style.display = 'block';
+            });
+        });
+    });
+</script>
+
+<%- include('../partials/footer') %>

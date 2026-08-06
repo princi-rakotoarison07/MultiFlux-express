@@ -1,0 +1,160 @@
+<%- include('../../partials/head') %>
+<div class="app-layout">
+    <%- include('../../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../../partials/header') %>
+
+        <section class="content-body" aria-label="<%= title %>">
+            <header class="page-header" style="margin-bottom: 1.5rem;">
+                <a href="/catalogue/articles" style="color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; margin-bottom: .75rem; font-size: .8125rem; gap: .25rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                    </svg>
+                    Retour à la liste
+                </a>
+                <h1 class="page-title"><%= title %></h1>
+            </header>
+
+            <%- include('../../partials/messages') %>
+
+            <div class="card" style="max-width: 800px;">
+                <div class="card-body">
+                    <form action="/catalogue/articles/<%= article ? 'edit/' + article.id_article : 'create' %>" method="POST" id="articleForm">
+                        
+                        <div class="dashboard-grid">
+                            <div class="form-group">
+                                <label for="code">Code Article *</label>
+                                <input type="text" id="code" name="code" class="form-control" value="<%= article ? article.code : '' %>" required placeholder="Ex: PHO_STD">
+                            </div>
+                            <div class="form-group">
+                                <label for="nom">Nom de l'article *</label>
+                                <input type="text" id="nom" name="nom" class="form-control" value="<%= article ? article.nom : '' %>" required placeholder="Ex: Photo Standard">
+                            </div>
+                        </div>
+
+                        <div class="dashboard-grid">
+                            <div class="form-group">
+                                <label for="id_categorie">Catégorie *</label>
+                                <select id="id_categorie" name="id_categorie" class="form-control" required>
+                                    <option value="">— Sélectionner —</option>
+                                    <% categories.forEach(cat => { %>
+                                        <option value="<%= cat.id_categorie %>" <%= (article && article.id_categorie === cat.id_categorie) ? 'selected' : '' %> data-type="<%= cat.type_categorie %>">
+                                            <%= cat.code %> - <%= cat.libelle %> (<%= cat.type_categorie %>)
+                                        </option>
+                                    <% }) %>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="type_article">Type d'article *</label>
+                                <select id="type_article" name="type_article" class="form-control" required>
+                                    <option value="service" <%= (article && article.type_article === 'service') ? 'selected' : '' %>>Service</option>
+                                    <option value="consommable" <%= (article && article.type_article === 'consommable') ? 'selected' : '' %>>Consommable</option>
+                                    <option value="produit_divers" <%= (article && article.type_article === 'produit_divers') ? 'selected' : '' %>>Produit Divers</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="parentWrapper">
+                            <label for="id_article_parent">Article Parent (Optionnel)</label>
+                            <select id="id_article_parent" name="id_article_parent" class="form-control">
+                                <option value="">— Aucun parent —</option>
+                                <% parents.forEach(p => { %>
+                                    <option value="<%= p.id_article %>" <%= (article && article.id_article_parent === p.id_article) ? 'selected' : '' %>>
+                                        <%= p.code %> - <%= p.nom %>
+                                    </option>
+                                <% }) %>
+                            </select>
+                            <p style="margin-top: .375rem; font-size: .75rem; color: var(--text-muted);">Permet de regrouper des sous-articles (ex: PHO_MANASA sous PHO_GEN).</p>
+                        </div>
+
+                        <div id="consommableFields" style="display: none; background: var(--bg-app); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.25rem;">
+                            <h3 style="margin-bottom: 1rem; font-size: .875rem;">Options Consommable</h3>
+                            <div class="dashboard-grid">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="unite_mesure">Unité de mesure</label>
+                                    <input type="text" id="unite_mesure" name="unite_mesure" class="form-control" value="<%= article ? article.unite_mesure : 'unite' %>" placeholder="Ex: cm, ml, unite">
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center;">
+                                    <label class="toggle-switch" style="margin-top: 1.5rem;">
+                                        <input type="checkbox" id="gere_stock" name="gere_stock" <%= (article && article.gere_stock) ? 'checked' : '' %>>
+                                        <span class="toggle-label">Gérer le stock</span>
+                                        <span class="toggle-track"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Description</label>
+                            <textarea id="description" name="description" class="form-control" rows="3"><%= article ? article.description : '' %></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="actif" name="actif" <%= (!article || article.actif) ? 'checked' : '' %>>
+                                <span class="toggle-label">Article Actif</span>
+                                <span class="toggle-track"></span>
+                            </label>
+                        </div>
+
+                        <div style="margin-top: 2rem; display: flex; gap: .75rem; align-items: center;">
+                            <button type="submit" class="btn btn-primary">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+                                </svg>
+                                <%= article ? 'Mettre à jour' : 'Créer l\'article' %>
+                            </button>
+                            <a href="/catalogue/articles" class="btn btn-outline">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const typeSelect = document.getElementById('type_article');
+        const catSelect = document.getElementById('id_categorie');
+        const consFields = document.getElementById('consommableFields');
+        const parentWrapper = document.getElementById('parentWrapper');
+
+        function updateFields() {
+            const type = typeSelect.value;
+            // Consommable fields
+            if (type === 'consommable') {
+                consFields.style.display = 'block';
+            } else {
+                consFields.style.display = 'none';
+            }
+            // Parent only for service (per roadmap context, but we can allow it generally or just hide it)
+            if (type === 'service') {
+                parentWrapper.style.display = 'block';
+            } else {
+                parentWrapper.style.display = 'none';
+                document.getElementById('id_article_parent').value = '';
+            }
+        }
+
+        // Optional: auto-select type based on category
+        catSelect.addEventListener('change', () => {
+            const option = catSelect.options[catSelect.selectedIndex];
+            if(option && option.dataset.type) {
+                if(option.dataset.type === 'service') {
+                    typeSelect.value = 'service';
+                } else if(option.dataset.type === 'produit') {
+                    // Let user decide between consommable or produit_divers
+                    if(typeSelect.value === 'service') typeSelect.value = 'produit_divers';
+                }
+                updateFields();
+            }
+        });
+
+        typeSelect.addEventListener('change', updateFields);
+        updateFields();
+    });
+</script>
+
+<%- include('../../partials/footer') %>

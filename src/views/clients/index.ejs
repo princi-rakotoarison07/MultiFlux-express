@@ -1,0 +1,126 @@
+<%- include('../partials/head') %>
+<div class="app-layout">
+    <%- include('../partials/sidebar') %>
+
+    <main class="main-content" role="main">
+        <%- include('../partials/header') %>
+
+        <section class="content-body" aria-label="Gestion des Clients">
+            <header class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <div>
+                    <h1 class="page-title">Gestion des Clients</h1>
+                    <p class="page-subtitle">Gérez votre portefeuille client, consultez leur historique et leurs soldes.</p>
+                </div>
+                <div>
+                    <a href="/clients/create" class="btn btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        Nouveau Client
+                    </a>
+                </div>
+            </header>
+
+            <%- include('../partials/messages') %>
+
+            <!-- Barre de recherche instantanée -->
+            <div style="margin-bottom: 1.25rem;">
+                <input type="text" id="searchClients" class="form-control" placeholder="Rechercher un client (nom, code, téléphone)..." style="max-width: 400px;">
+            </div>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="data-table" id="clientsTable">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Nom</th>
+                                <th>Téléphone</th>
+                                <th>Email</th>
+                                <th>Statut</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% clients.forEach(client => { %>
+                            <tr data-search="<%= (client.code || '').toLowerCase() %> <%= client.nom.toLowerCase() %> <%= (client.telephone || '').toLowerCase() %> <%= (client.email || '').toLowerCase() %>">
+                                <td style="font-family: monospace; font-weight: 500;"><%= client.code || '—' %></td>
+                                <td style="font-weight: 500;">
+                                    <%= client.nom %>
+                                    <% if (client.code === 'PASSAGER') { %>
+                                        <span class="badge badge-neutral" style="font-size: .65rem; margin-left: .25rem;">Système</span>
+                                    <% } %>
+                                </td>
+                                <td><%= client.telephone || '—' %></td>
+                                <td><%= client.email || '—' %></td>
+                                <td>
+                                    <% if (client.actif) { %>
+                                        <span class="badge badge-success">Actif</span>
+                                    <% } else { %>
+                                        <span class="badge badge-danger">Inactif</span>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <div class="table-actions">
+                                        <a href="/clients/<%= client.id_client %>" class="btn btn-outline btn-sm" title="Fiche client">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                                            </svg>
+                                        </a>
+                                        <a href="/clients/edit/<%= client.id_client %>" class="btn btn-outline btn-sm" title="Modifier">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                                            </svg>
+                                        </a>
+                                        <% if (client.code !== 'PASSAGER') { %>
+                                        <form action="/clients/delete/<%= client.id_client %>" method="POST" onsubmit="return confirm('Supprimer ce client ?');" style="display:inline;">
+                                            <button type="submit" class="btn btn-danger btn-sm" title="Supprimer">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                                </svg>
+                                            </button>
+                                        </form>
+                                        <% } %>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% }) %>
+                            <% if (clients.length === 0) { %>
+                            <tr>
+                                <td colspan="6">
+                                    <div class="empty-state">
+                                        <div class="empty-state-icon">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                            </svg>
+                                        </div>
+                                        <h3>Aucun client</h3>
+                                        <p>Cliquez sur "Nouveau Client" pour ajouter votre premier client.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const search = document.getElementById('searchClients');
+        const rows = document.querySelectorAll('#clientsTable tbody tr[data-search]');
+        
+        search.addEventListener('input', function() {
+            const q = this.value.toLowerCase().trim();
+            rows.forEach(row => {
+                const data = row.getAttribute('data-search');
+                row.style.display = data.includes(q) ? '' : 'none';
+            });
+        });
+    });
+</script>
+
+<%- include('../partials/footer') %>
