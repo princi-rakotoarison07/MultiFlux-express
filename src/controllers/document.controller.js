@@ -92,7 +92,7 @@ exports.getCreateDocument = async (req, res) => {
             type_document,
             clients,
             articles: serialize(articles),
-            document: null
+            editDoc: null
         });
     } catch (error) {
         console.error('Erreur getCreateDocument:', error);
@@ -230,7 +230,7 @@ exports.getEditDocument = async (req, res) => {
             type_document: document.type_document,
             clients,
             articles: serialize(articles),
-            document: serialize(document)
+            editDoc: serialize(document)
         });
     } catch (error) {
         console.error('Erreur getEditDocument:', error);

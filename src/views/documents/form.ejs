@@ -70,7 +70,7 @@
                 }
             </style>
 
-            <form action="<%= document ? '/documents/' + document.id_document + '/edit' : '/documents/create' %>" method="POST" id="documentForm">
+            <form action="<%= editDoc ? '/documents/' + editDoc.id_document + '/edit' : '/documents/create' %>" method="POST" id="documentForm">
                 <input type="hidden" name="type_document" value="<%= type_document %>">
 
                 <div class="dashboard-grid" style="grid-template-columns: 2fr 1fr; align-items: start;">
@@ -88,13 +88,13 @@
                                         <div style="display: flex; gap: .5rem; align-items: center;">
                                             <div class="custom-dropdown-container">
                                                 <div class="input-with-icon">
-                                                    <input type="text" id="client_search" class="form-control" placeholder="Rechercher un client..." autocomplete="off" value="<%= document && document.client ? document.client.nom : '' %>" style="padding-right: 2.5rem;">
+                                                    <input type="text" id="client_search" class="form-control" placeholder="Rechercher un client..." autocomplete="off" value="<%= editDoc && editDoc.client ? editDoc.client.nom : '' %>" style="padding-right: 2.5rem;">
                                                     <svg class="dropdown-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                         <polyline points="6 9 12 15 18 9"></polyline>
                                                     </svg>
                                                 </div>
                                                 <div id="custom_clients_list" class="custom-dropdown"></div>
-                                                <input type="hidden" name="id_client" id="id_client" value="<%= document ? document.id_client || '' : '' %>">
+                                                <input type="hidden" name="id_client" id="id_client" value="<%= editDoc ? editDoc.id_client || '' : '' %>">
                                             </div>
                                             <a href="/clients/create" class="btn btn-outline" target="_blank" style="padding: 0 .75rem; height: 38px; display: flex; align-items: center; justify-content: center;" title="Nouveau client">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -106,17 +106,17 @@
                                     <div class="form-group">
                                         <label for="date_document">Date du document *</label>
                                         <% const today = new Date().toISOString().split('T')[0]; %>
-                                        <input type="date" id="date_document" name="date_document" class="form-control" required value="<%= document ? new Date(document.date_document).toISOString().split('T')[0] : today %>">
+                                        <input type="date" id="date_document" name="date_document" class="form-control" required value="<%= editDoc ? new Date(editDoc.date_document).toISOString().split('T')[0] : today %>">
                                     </div>
                                 </div>
                                 <div class="dashboard-grid">
                                     <div class="form-group">
                                         <label for="date_echeance">Date d'échéance</label>
-                                        <input type="date" id="date_echeance" name="date_echeance" class="form-control" value="<%= document && document.date_echeance ? new Date(document.date_echeance).toISOString().split('T')[0] : '' %>">
+                                        <input type="date" id="date_echeance" name="date_echeance" class="form-control" value="<%= editDoc && editDoc.date_echeance ? new Date(editDoc.date_echeance).toISOString().split('T')[0] : '' %>">
                                     </div>
                                     <div class="form-group">
                                         <label for="commentaire">Commentaire</label>
-                                        <input type="text" id="commentaire" name="commentaire" class="form-control" placeholder="Note interne..." value="<%= document ? document.commentaire : '' %>">
+                                        <input type="text" id="commentaire" name="commentaire" class="form-control" placeholder="Note interne..." value="<%= editDoc ? editDoc.commentaire || '' : '' %>">
                                     </div>
                                 </div>
                             </div>
@@ -193,14 +193,14 @@
                                     <div class="form-group" style="margin-bottom: 0; flex: 1;">
                                         <label for="type_reduction_globale" style="font-size: .75rem;">Type</label>
                                         <select id="type_reduction_globale" name="type_reduction_globale" class="form-control">
-                                            <option value="aucune" <%= document && document.type_reduction_globale === 'aucune' ? 'selected' : '' %>>Aucune</option>
-                                            <option value="montant" <%= document && document.type_reduction_globale === 'montant' ? 'selected' : '' %>>Montant fixe (Ar)</option>
-                                            <option value="pourcentage" <%= document && document.type_reduction_globale === 'pourcentage' ? 'selected' : '' %>>Pourcentage (%)</option>
+                                            <option value="aucune" <%= editDoc && editDoc.type_reduction_globale === 'aucune' ? 'selected' : '' %>>Aucune</option>
+                                            <option value="montant" <%= editDoc && editDoc.type_reduction_globale === 'montant' ? 'selected' : '' %>>Montant fixe (Ar)</option>
+                                            <option value="pourcentage" <%= editDoc && editDoc.type_reduction_globale === 'pourcentage' ? 'selected' : '' %>>Pourcentage (%)</option>
                                         </select>
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0; flex: 1;">
                                         <label for="valeur_reduction_globale" style="font-size: .75rem;">Valeur</label>
-                                        <input type="number" step="0.01" id="valeur_reduction_globale" name="valeur_reduction_globale" class="form-control" value="<%= document ? document.valeur_reduction_globale : 0 %>">
+                                        <input type="number" step="0.01" id="valeur_reduction_globale" name="valeur_reduction_globale" class="form-control" value="<%= editDoc ? editDoc.valeur_reduction_globale : 0 %>">
                                     </div>
                                 </div>
                             </div>
@@ -235,11 +235,11 @@
                                     <span id="recap_net" style="font-weight: 700; font-size: 1.25rem; color: var(--accent);">0.00 Ar</span>
                                 </div>
 
-                                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1.5rem; padding: .75rem;" id="btnSubmit" <%= document ? '' : 'disabled' %>>
+                                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1.5rem; padding: .75rem;" id="btnSubmit" <%= editDoc ? '' : 'disabled' %>>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: .5rem;">
                                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
                                     </svg>
-                                    <%= document ? 'Enregistrer les modifications' : 'Enregistrer le ' + (type_document === 'proforma' ? 'Proforma' : 'Facture') %>
+                                    <%= editDoc ? 'Enregistrer les modifications' : 'Enregistrer le ' + (type_document === 'proforma' ? 'Proforma' : 'Facture') %>
                                 </button>
                             </div>
                         </div>
@@ -252,7 +252,7 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    let lignes = <%- document && document.lignes ? JSON.stringify(document.lignes.map((l, i) => ({
+    let lignes = <%- editDoc && editDoc.lignes ? JSON.stringify(editDoc.lignes.map((l, i) => ({
         index: i,
         id_article: l.id_article,
         nom: l.article.nom,
@@ -472,7 +472,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         recalculate();
-        if(lignes.length > 0) renderLignes(); // Initial render if editing
     }
 
     function recalculate() {
@@ -510,6 +509,10 @@ document.addEventListener('DOMContentLoaded', () => {
     typeRedGlobale.addEventListener('change', recalculate);
     valRedGlobale.addEventListener('input', recalculate);
 
+    // Initial render for edit mode
+    if (lignes.length > 0) {
+        renderLignes();
+    }
     recalculate();
 });
 </script>
