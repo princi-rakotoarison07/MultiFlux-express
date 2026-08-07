@@ -59,6 +59,13 @@
                             Excel
                         </a>
 
+                        <% if (doc.statut === 'brouillon') { %>
+                        <a href="/documents/<%= doc.id_document %>/edit" class="btn btn-outline" style="color: #f59e0b; border-color: rgba(245, 158, 11, 0.3);">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: .25rem;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            Modifier
+                        </a>
+                        <% } %>
+
                         <% if (doc.type_document === 'proforma' && doc.statut !== 'annule') { %>
                             <form action="/documents/<%= doc.id_document %>/convertir" method="POST" style="display: inline;" onsubmit="return confirm('Convertir ce proforma en facture ?');">
                                 <button type="submit" class="btn btn-primary">
@@ -90,8 +97,8 @@
                     <div class="dashboard-grid" style="grid-template-columns: repeat(4, 1fr);">
                         <div>
                             <p style="font-size: .75rem; color: var(--text-muted); margin-bottom: .25rem;">Client</p>
-                            <p style="font-weight: 600;"><%= doc.client.nom %></p>
-                            <% if (doc.client.telephone) { %><small style="color: var(--text-muted);"><%= doc.client.telephone %></small><% } %>
+                            <p style="font-weight: 600;"><%= doc.client ? doc.client.nom : 'Client Inconnu' %></p>
+                            <% if (doc.client && doc.client.telephone) { %><small style="color: var(--text-muted);"><%= doc.client.telephone %></small><% } %>
                         </div>
                         <div>
                             <p style="font-size: .75rem; color: var(--text-muted); margin-bottom: .25rem;">Date Document</p>

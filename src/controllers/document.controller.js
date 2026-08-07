@@ -142,7 +142,7 @@ exports.postCreateDocument = async (req, res) => {
                 data: {
                     numero,
                     type_document,
-                    id_client: parseInt(id_client),
+                    id_client: id_client ? parseInt(id_client) : null,
                     id_utilisateur: req.session.user.id_utilisateur,
                     date_document: new Date(date_document),
                     date_echeance: date_echeance ? new Date(date_echeance) : null,
@@ -180,6 +180,139 @@ exports.postCreateDocument = async (req, res) => {
         console.error('Erreur postCreateDocument:', error);
         req.flash('error_msg', 'Erreur lors de la création du document.');
         res.redirect(`/documents/create?type=${type_document}`);
+    }
+};
+
+// ==========================================
+// EDITION
+// ==========================================
+exports.getEditDocument = async (req, res) => {
+    try {
+        const id = BigInt(req.params.id);
+        const document = await prisma.document.findUnique({
+            where: { id_document: id },
+            include: {
+                client: true,
+                lignes: {
+                    include: { article: true }
+                }
+            }
+        });
+
+        if (!document) {
+            req.flash('error_msg', 'Document introuvable.');
+            return res.redirect('/dashboard');
+        }
+
+        if (document.statut !== 'brouillon') {
+            req.flash('error_msg', 'Seuls les documents en brouillon peuvent être modifiés.');
+            return res.redirect(`/documents/${id}`);
+        }
+
+        const clients = await prisma.client.findMany({
+            where: { actif: true },
+            orderBy: { nom: 'asc' }
+        });
+
+        const articles = await prisma.article.findMany({
+            where: { actif: true },
+            include: {
+                tarifs: {
+                    where: { date_fin: null },
+                    take: 1
+                }
+            },
+            orderBy: { nom: 'asc' }
+        });
+
+        res.render('documents/form', {
+            title: `Modifier ${document.type_document === 'proforma' ? 'Proforma' : 'Facture'} ${document.numero}`,
+            type_document: document.type_document,
+            clients,
+            articles: serialize(articles),
+            document: serialize(document)
+        });
+    } catch (error) {
+        console.error('Erreur getEditDocument:', error);
+        req.flash('error_msg', 'Erreur lors du chargement de l\'édition.');
+        res.redirect(`/documents/${req.params.id}`);
+    }
+};
+
+exports.postEditDocument = async (req, res) => {
+    const id = BigInt(req.params.id);
+    const { id_client, date_document, date_echeance, commentaire, type_reduction_globale, valeur_reduction_globale } = req.body;
+
+    try {
+        const doc_exist = await prisma.document.findUnique({ where: { id_document: id } });
+        if (!doc_exist || doc_exist.statut !== 'brouillon') {
+            throw new Error("Document invalide ou n'est plus modifiable.");
+        }
+
+        const lignes = [];
+        if (req.body.lignes && Array.isArray(req.body.lignes)) {
+            for (const l of req.body.lignes) {
+                if (l.id_article && l.quantite && l.prix_unitaire_applique) {
+                    lignes.push({
+                        id_article: parseInt(l.id_article),
+                        id_tarif: l.id_tarif ? parseInt(l.id_tarif) : null,
+                        quantite: parseFloat(l.quantite),
+                        prix_unitaire_applique: parseFloat(l.prix_unitaire_applique),
+                        type_reduction_ligne: l.type_reduction_ligne || 'aucune',
+                        valeur_reduction_ligne: parseFloat(l.valeur_reduction_ligne) || 0
+                    });
+                }
+            }
+        }
+
+        if (lignes.length === 0) {
+            req.flash('error_msg', 'Le document doit comporter au moins une ligne.');
+            return res.redirect(`/documents/${id}/edit`);
+        }
+
+        const calcul = documentService.calculerMontants(lignes, type_reduction_globale || 'aucune', parseFloat(valeur_reduction_globale) || 0);
+
+        await prisma.$transaction(async (tx) => {
+            await tx.document.update({
+                where: { id_document: id },
+                data: {
+                    id_client: id_client ? parseInt(id_client) : null,
+                    date_document: new Date(date_document),
+                    date_echeance: date_echeance ? new Date(date_echeance) : null,
+                    type_reduction_globale: type_reduction_globale || 'aucune',
+                    valeur_reduction_globale: parseFloat(valeur_reduction_globale) || 0,
+                    montant_brut: calcul.montant_brut,
+                    montant_remise: calcul.montant_remise,
+                    montant_net: calcul.montant_net,
+                    commentaire: commentaire || null
+                }
+            });
+
+            await tx.documentLigne.deleteMany({ where: { id_document: id } });
+
+            for (const ligne of calcul.lignesCalculees) {
+                await tx.documentLigne.create({
+                    data: {
+                        id_document: id,
+                        id_article: ligne.id_article,
+                        id_tarif: ligne.id_tarif,
+                        quantite: ligne.quantite,
+                        prix_unitaire_applique: ligne.prix_unitaire_applique,
+                        type_reduction_ligne: ligne.type_reduction_ligne,
+                        valeur_reduction_ligne: ligne.valeur_reduction_ligne,
+                        montant_ligne: ligne.montant_ligne,
+                        ordre_affichage: ligne.ordre_affichage
+                    }
+                });
+            }
+        });
+
+        req.flash('success_msg', 'Document modifié avec succès.');
+        res.redirect(`/documents/${id}`);
+    } catch (error) {
+        console.error('Erreur postEditDocument:', error);
+        req.flash('error_msg', error.message || 'Erreur lors de la modification.');
+        res.redirect(`/documents/${id}/edit`);
     }
 };
 
