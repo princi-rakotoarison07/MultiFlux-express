@@ -92,9 +92,12 @@
         }
 
         td {
-            padding: 10px;
-            border-bottom: 1px solid #e5e7eb;
+            padding: 12px 10px;
             vertical-align: top;
+        }
+
+        tbody tr:not(:last-child) td {
+            border-bottom: 1px solid #e5e7eb;
         }
 
         .text-right { text-align: right; }
@@ -181,11 +184,11 @@
         </div>
         <div class="info-box">
             <h3>Facturé à</h3>
-            <p style="font-size: 15px; font-weight: 600; color: #111827;"><%= doc.client.nom %></p>
-            <% if (doc.client.code) { %><p>Code Client : <%= doc.client.code %></p><% } %>
-            <% if (doc.client.adresse) { %><p><%= doc.client.adresse %></p><% } %>
-            <% if (doc.client.telephone) { %><p>Tél : <%= doc.client.telephone %></p><% } %>
-            <% if (doc.client.email) { %><p>Email : <%= doc.client.email %></p><% } %>
+            <p style="font-size: 15px; font-weight: 600; color: #111827;"><%= doc.client ? doc.client.nom : 'Client Inconnu' %></p>
+            <% if (doc.client && doc.client.code) { %><p>Code Client : <%= doc.client.code %></p><% } %>
+            <% if (doc.client && doc.client.adresse) { %><p><%= doc.client.adresse %></p><% } %>
+            <% if (doc.client && doc.client.telephone) { %><p>Tél : <%= doc.client.telephone %></p><% } %>
+            <% if (doc.client && doc.client.email) { %><p>Email : <%= doc.client.email %></p><% } %>
         </div>
     </div>
 

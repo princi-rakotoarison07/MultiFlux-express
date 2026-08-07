@@ -13,6 +13,10 @@ router.get('/factures', documentController.getFactures);
 router.get('/create', documentController.getCreateDocument);
 router.post('/create', documentController.postCreateDocument);
 
+// Édition
+router.get('/:id/edit', documentController.getEditDocument);
+router.post('/:id/edit', documentController.postEditDocument);
+
 // API endpoints (avant /:id)
 router.get('/api/:id/preview-stock', documentController.apiPreviewStock);
 router.get('/api/:id/solde', documentController.apiGetSolde);

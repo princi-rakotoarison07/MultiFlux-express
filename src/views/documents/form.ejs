@@ -18,7 +18,59 @@
 
             <%- include('../partials/messages') %>
 
-            <form action="/documents/create" method="POST" id="documentForm">
+            <style>
+                .custom-dropdown-container {
+                    position: relative;
+                    flex: 1;
+                }
+                .custom-dropdown {
+                    position: absolute;
+                    top: calc(100% + 4px);
+                    left: 0;
+                    right: 0;
+                    background: var(--bg-app);
+                    border: 1px solid var(--border-color);
+                    border-radius: var(--radius-md);
+                    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+                    max-height: 250px;
+                    overflow-y: auto;
+                    z-index: 50;
+                    padding: 0.25rem 0;
+                    display: none;
+                }
+                .custom-dropdown-item {
+                    padding: 0.5rem 1rem;
+                    cursor: pointer;
+                    color: var(--text-primary);
+                    font-size: 0.875rem;
+                    display: flex;
+                    align-items: center;
+                    transition: background-color 0.15s ease, color 0.15s ease;
+                }
+                .custom-dropdown-item:hover {
+                    background-color: rgba(79, 70, 229, 0.05); /* Light primary */
+                    color: var(--accent);
+                }
+                .custom-dropdown-empty {
+                    padding: 0.75rem 1rem;
+                    color: var(--text-muted);
+                    font-size: 0.875rem;
+                    text-align: center;
+                }
+                .input-with-icon {
+                    position: relative;
+                }
+                .dropdown-icon {
+                    position: absolute;
+                    right: 0.75rem;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    pointer-events: none;
+                    color: var(--text-muted);
+                }
+            </style>
+
+            <form action="<%= editDoc ? '/documents/' + editDoc.id_document + '/edit' : '/documents/create' %>" method="POST" id="documentForm">
                 <input type="hidden" name="type_document" value="<%= type_document %>">
 
                 <div class="dashboard-grid" style="grid-template-columns: 2fr 1fr; align-items: start;">
@@ -32,30 +84,39 @@
                             <div class="card-body" style="padding: 1.25rem 1.5rem;">
                                 <div class="dashboard-grid">
                                     <div class="form-group">
-                                        <label for="id_client">Client *</label>
-                                        <div style="display: flex; gap: .5rem;">
-                                            <select id="id_client" name="id_client" class="form-control" required>
-                                                <option value="">— Sélectionner un client —</option>
-                                                <% clients.forEach(c => { %>
-                                                <option value="<%= c.id_client %>"><%= c.nom %> <% if (c.code) { %>(<%= c.code %>)<% } %></option>
-                                                <% }) %>
-                                            </select>
+                                        <label for="client_search">Client (Optionnel)</label>
+                                        <div style="display: flex; gap: .5rem; align-items: center;">
+                                            <div class="custom-dropdown-container">
+                                                <div class="input-with-icon">
+                                                    <input type="text" id="client_search" class="form-control" placeholder="Rechercher un client..." autocomplete="off" value="<%= editDoc && editDoc.client ? editDoc.client.nom : '' %>" style="padding-right: 2.5rem;">
+                                                    <svg class="dropdown-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                                    </svg>
+                                                </div>
+                                                <div id="custom_clients_list" class="custom-dropdown"></div>
+                                                <input type="hidden" name="id_client" id="id_client" value="<%= editDoc ? editDoc.id_client || '' : '' %>">
+                                            </div>
+                                            <a href="/clients/create" class="btn btn-outline" target="_blank" style="padding: 0 .75rem; height: 38px; display: flex; align-items: center; justify-content: center;" title="Nouveau client">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                                                </svg>
+                                            </a>
                                         </div>
                                     </div>
                                     <div class="form-group">
                                         <label for="date_document">Date du document *</label>
                                         <% const today = new Date().toISOString().split('T')[0]; %>
-                                        <input type="date" id="date_document" name="date_document" class="form-control" required value="<%= today %>">
+                                        <input type="date" id="date_document" name="date_document" class="form-control" required value="<%= editDoc ? new Date(editDoc.date_document).toISOString().split('T')[0] : today %>">
                                     </div>
                                 </div>
                                 <div class="dashboard-grid">
                                     <div class="form-group">
                                         <label for="date_echeance">Date d'échéance</label>
-                                        <input type="date" id="date_echeance" name="date_echeance" class="form-control">
+                                        <input type="date" id="date_echeance" name="date_echeance" class="form-control" value="<%= editDoc && editDoc.date_echeance ? new Date(editDoc.date_echeance).toISOString().split('T')[0] : '' %>">
                                     </div>
                                     <div class="form-group">
                                         <label for="commentaire">Commentaire</label>
-                                        <input type="text" id="commentaire" name="commentaire" class="form-control" placeholder="Note interne...">
+                                        <input type="text" id="commentaire" name="commentaire" class="form-control" placeholder="Note interne..." value="<%= editDoc ? editDoc.commentaire || '' : '' %>">
                                     </div>
                                 </div>
                             </div>
@@ -132,14 +193,14 @@
                                     <div class="form-group" style="margin-bottom: 0; flex: 1;">
                                         <label for="type_reduction_globale" style="font-size: .75rem;">Type</label>
                                         <select id="type_reduction_globale" name="type_reduction_globale" class="form-control">
-                                            <option value="aucune">Aucune</option>
-                                            <option value="montant">Montant fixe (Ar)</option>
-                                            <option value="pourcentage">Pourcentage (%)</option>
+                                            <option value="aucune" <%= editDoc && editDoc.type_reduction_globale === 'aucune' ? 'selected' : '' %>>Aucune</option>
+                                            <option value="montant" <%= editDoc && editDoc.type_reduction_globale === 'montant' ? 'selected' : '' %>>Montant fixe (Ar)</option>
+                                            <option value="pourcentage" <%= editDoc && editDoc.type_reduction_globale === 'pourcentage' ? 'selected' : '' %>>Pourcentage (%)</option>
                                         </select>
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0; flex: 1;">
                                         <label for="valeur_reduction_globale" style="font-size: .75rem;">Valeur</label>
-                                        <input type="number" step="0.01" id="valeur_reduction_globale" name="valeur_reduction_globale" class="form-control" value="0">
+                                        <input type="number" step="0.01" id="valeur_reduction_globale" name="valeur_reduction_globale" class="form-control" value="<%= editDoc ? editDoc.valeur_reduction_globale : 0 %>">
                                     </div>
                                 </div>
                             </div>
@@ -174,11 +235,11 @@
                                     <span id="recap_net" style="font-weight: 700; font-size: 1.25rem; color: var(--accent);">0.00 Ar</span>
                                 </div>
 
-                                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1.5rem; padding: .75rem;" id="btnSubmit" disabled>
+                                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1.5rem; padding: .75rem;" id="btnSubmit" <%= editDoc ? '' : 'disabled' %>>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: .5rem;">
                                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
                                     </svg>
-                                    Enregistrer le <%= type_document === 'proforma' ? 'Proforma' : 'Facture' %>
+                                    <%= editDoc ? 'Enregistrer les modifications' : 'Enregistrer le ' + (type_document === 'proforma' ? 'Proforma' : 'Facture') %>
                                 </button>
                             </div>
                         </div>
@@ -191,8 +252,20 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    let lignes = [];
-    let ligneIndex = 0;
+    let lignes = <%- editDoc && editDoc.lignes ? JSON.stringify(editDoc.lignes.map((l, i) => ({
+        index: i,
+        id_article: l.id_article,
+        nom: l.article.nom,
+        code: l.article.code,
+        unite: l.article.unite_mesure,
+        id_tarif: l.id_tarif || '',
+        quantite: parseFloat(l.quantite),
+        prix_unitaire_applique: parseFloat(l.prix_unitaire_applique),
+        type_reduction_ligne: l.type_reduction_ligne,
+        valeur_reduction_ligne: parseFloat(l.valeur_reduction_ligne)
+    }))) : '[]' %>;
+    
+    let ligneIndex = lignes.length;
 
     const tbody = document.getElementById('lignesTbody');
     const emptyRow = document.getElementById('emptyRow');
@@ -203,6 +276,69 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnSubmit = document.getElementById('btnSubmit');
     const typeRedGlobale = document.getElementById('type_reduction_globale');
     const valRedGlobale = document.getElementById('valeur_reduction_globale');
+    const clientSearch = document.getElementById('client_search');
+    const idClient = document.getElementById('id_client');
+    const clientsDropdown = document.getElementById('custom_clients_list');
+    
+    const clientsData = <%- JSON.stringify(clients.map(c => ({ id: c.id_client, nom: c.nom, code: c.code }))) %>;
+
+    function renderClientsDropdown(items) {
+        clientsDropdown.innerHTML = '';
+        if (items.length === 0) {
+            clientsDropdown.innerHTML = '<div class="custom-dropdown-empty">Aucun client trouvé</div>';
+            clientsDropdown.style.display = 'block';
+            return;
+        }
+        
+        items.forEach(c => {
+            const div = document.createElement('div');
+            div.className = 'custom-dropdown-item';
+            div.textContent = `${c.nom} ${c.code ? '(' + c.code + ')' : ''}`;
+            
+            div.addEventListener('click', () => {
+                clientSearch.value = div.textContent;
+                idClient.value = c.id;
+                clientsDropdown.style.display = 'none';
+            });
+            clientsDropdown.appendChild(div);
+        });
+        clientsDropdown.style.display = 'block';
+    }
+
+    clientSearch.addEventListener('input', (e) => {
+        const val = e.target.value.toLowerCase().trim();
+        idClient.value = ''; // Reset when typing
+        
+        if (!val) {
+            renderClientsDropdown(clientsData);
+            return;
+        }
+        
+        const filtered = clientsData.filter(c => 
+            c.nom.toLowerCase().includes(val) || 
+            (c.code && c.code.toLowerCase().includes(val))
+        );
+        renderClientsDropdown(filtered);
+    });
+
+    clientSearch.addEventListener('focus', () => {
+        const val = clientSearch.value.toLowerCase().trim();
+        if (!val) {
+            renderClientsDropdown(clientsData);
+        } else {
+            const filtered = clientsData.filter(c => 
+                c.nom.toLowerCase().includes(val) || 
+                (c.code && c.code.toLowerCase().includes(val))
+            );
+            renderClientsDropdown(filtered);
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!clientSearch.contains(e.target) && !clientsDropdown.contains(e.target)) {
+            clientsDropdown.style.display = 'none';
+        }
+    });
 
     // Auto-fill prix when article selected
     selectArticle.addEventListener('change', () => {
@@ -373,6 +509,10 @@ document.addEventListener('DOMContentLoaded', () => {
     typeRedGlobale.addEventListener('change', recalculate);
     valRedGlobale.addEventListener('input', recalculate);
 
+    // Initial render for edit mode
+    if (lignes.length > 0) {
+        renderLignes();
+    }
     recalculate();
 });
 </script>

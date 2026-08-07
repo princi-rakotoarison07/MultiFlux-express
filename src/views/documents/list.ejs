@@ -67,14 +67,14 @@
                         </thead>
                         <tbody>
                             <% documents.forEach(doc => { %>
-                            <tr data-statut="<%= doc.statut %>" data-search="<%= doc.numero %> <%= doc.client.nom %> <%= doc.client.code || '' %>">
+                            <tr data-statut="<%= doc.statut %>" data-search="<%= doc.numero %> <%= doc.client ? doc.client.nom : 'Inconnu' %> <%= doc.client && doc.client.code ? doc.client.code : '' %>">
                                 <td>
                                     <a href="/documents/<%= doc.id_document %>" style="color: var(--accent); font-weight: 600; text-decoration: none; font-family: monospace;">
                                         <%= doc.numero %>
                                     </a>
                                 </td>
                                 <td><%= new Date(doc.date_document).toLocaleDateString('fr-FR') %></td>
-                                <td><%= doc.client.nom %></td>
+                                <td><%= doc.client ? doc.client.nom : 'Client Inconnu' %></td>
                                 <td>
                                     <% 
                                     const badgeMap = {

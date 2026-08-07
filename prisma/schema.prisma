@@ -173,7 +173,7 @@ model Document {
   numero                    String    @unique @db.VarChar(30)
   type_document             String    // ENUM('proforma','facture')
   id_document_origine       BigInt?
-  id_client                 Int
+  id_client                 Int?
   id_utilisateur            Int?
   date_document             DateTime  @db.Date
   date_echeance             DateTime? @db.Date
@@ -187,7 +187,7 @@ model Document {
   created_at                DateTime  @default(now()) @db.Timestamp(0)
   updated_at                DateTime  @default(now()) @updatedAt @db.Timestamp(0)
 
-  client                    Client      @relation(fields: [id_client], references: [id_client])
+  client                    Client?      @relation(fields: [id_client], references: [id_client])
   utilisateur               Utilisateur? @relation(fields: [id_utilisateur], references: [id_utilisateur], onDelete: SetNull)
   
   parent_document           Document?   @relation("Origine", fields: [id_document_origine], references: [id_document], onDelete: SetNull)

@@ -28,18 +28,12 @@
                 <div class="card-body" style="padding: 1.25rem;">
                     <form action="/depenses" method="GET" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
                         <div class="form-group" style="margin-bottom: 0;">
-                            <label for="mois" style="font-size: .75rem;">Mois</label>
-                            <select name="mois" id="mois" class="form-control">
-                                <% 
-                                const moisNoms = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
-                                for(let i=1; i<=12; i++) { %>
-                                    <option value="<%= i %>" <%= filterMois === i ? 'selected' : '' %>><%= moisNoms[i-1] %></option>
-                                <% } %>
-                            </select>
+                            <label for="date_debut" style="font-size: .75rem;">Du</label>
+                            <input type="date" name="date_debut" id="date_debut" class="form-control" value="<%= filterDebut %>">
                         </div>
                         <div class="form-group" style="margin-bottom: 0;">
-                            <label for="annee" style="font-size: .75rem;">Année</label>
-                            <input type="number" name="annee" id="annee" class="form-control" value="<%= filterAnnee %>" style="width: 100px;">
+                            <label for="date_fin" style="font-size: .75rem;">Au</label>
+                            <input type="date" name="date_fin" id="date_fin" class="form-control" value="<%= filterFin %>">
                         </div>
                         <button type="submit" class="btn btn-outline" style="height: 38px;">Afficher</button>
 
