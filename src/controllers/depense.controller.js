@@ -4,22 +4,22 @@ const stockService = require('../services/stock.service');
 
 exports.getDepenses = async (req, res) => {
     try {
-        const { mois, annee } = req.query;
-        
-        let dateDebut, dateFin;
+        const { date_debut, date_fin } = req.query;
         const now = new Date();
-        
-        const filterAnnee = parseInt(annee) || now.getFullYear();
-        const filterMois = parseInt(mois) || (now.getMonth() + 1);
 
-        dateDebut = new Date(filterAnnee, filterMois - 1, 1);
-        dateFin = new Date(filterAnnee, filterMois, 0, 23, 59, 59);
+        // Par défaut : mois courant (1er jour → dernier jour)
+        const filterDebut = date_debut
+            ? new Date(date_debut)
+            : new Date(now.getFullYear(), now.getMonth(), 1);
+        const filterFin = date_fin
+            ? new Date(date_fin + 'T23:59:59')
+            : new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
 
         const depenses = await prisma.depense.findMany({
             where: {
                 date_depense: {
-                    gte: dateDebut,
-                    lte: dateFin
+                    gte: filterDebut,
+                    lte: filterFin
                 }
             },
             include: {
@@ -30,7 +30,6 @@ exports.getDepenses = async (req, res) => {
             orderBy: { date_depense: 'desc' }
         });
 
-        // Compute total
         const totalDepenses = depenses.reduce((acc, dep) => acc + parseFloat(dep.montant), 0);
 
         const categories = await prisma.categorieDepense.findMany({
@@ -43,14 +42,17 @@ exports.getDepenses = async (req, res) => {
             orderBy: { nom: 'asc' }
         });
 
+        // Format dates for the input[type=date] value attributes (YYYY-MM-DD)
+        const fmtDate = (d) => d.toISOString().split('T')[0];
+
         res.render('depenses/index', {
             title: 'Gestion des Dépenses',
             depenses,
             totalDepenses,
             categories,
             articles,
-            filterMois,
-            filterAnnee
+            filterDebut: fmtDate(filterDebut),
+            filterFin: fmtDate(filterFin)
         });
 
     } catch (error) {
